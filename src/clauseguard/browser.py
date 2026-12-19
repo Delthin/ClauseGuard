@@ -55,6 +55,8 @@ class BrowserAcceptance:
                 f'(allow network* (local unix-socket (subpath {_literal(state)})))',
                 f'(allow network-outbound (remote unix-socket (subpath {_literal(state)})))',
                 '(allow file-write* (literal "/dev/null"))']
+            # The disposable Edge home has no login keychain. Don't prompt the desktop to create one.
+            lines.append('(deny mach-lookup (global-name "com.apple.authd"))')
             profile.write_text('\n'.join(lines))
             wrapper.write_text('#!/bin/sh\nexec /usr/bin/sandbox-exec -f "$CG_PROFILE" "$CG_EDGE" "$@"\n');wrapper.chmod(0o700)
             marker='CG-BROWSER-'+secrets.token_hex(16)+':'

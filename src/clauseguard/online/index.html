@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ClauseGuard · 条款与源码审查</title>
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <a class="brand" href="#cn-ledger"
+          ><svg viewBox="0 0 36 38" width="32" aria-hidden="true">
+            <path fill="#0f4c3a" d="M18 1 34 7v11Q34 30 18 37 2 30 2 18V7Z" />
+            <path
+              fill="none"
+              stroke="white"
+              stroke-width="3"
+              d="m13 12-5 5 5 5m10-10 5 5-5 5M20 10l-4 15"
+            /></svg
+          >ClauseGuard</a
+        >
+        <nav>
+          <a href="#cn-ledger" id="navCases">案例回放</a
+          ><a href="#review" id="navLive">在线审查</a>
+        </nav>
+        <button id="film" class="link push" hidden>▷ 操作视频</button
+        ><a
+          href="https://github.com/Delthin/ClauseGuard"
+          target="_blank"
+          rel="noopener"
+          class="repo"
+          >本地版 ↗</a
+        >
+      </div>
+    </header>
+    <div id="alert" role="alert" hidden></div>
+    <main class="wrap">
+      <section id="library" class="grid">
+        <aside>
+          <h2>真实审查回放</h2>
+          <p class="muted">查看历史证据，无需模型 Key</p>
+          <select aria-label="切换案例" id="mobile"></select>
+          <div id="cases"></div>
+        </aside>
+        <article id="detail" aria-live="polite">正在读取历史记录…</article>
+      </section>
+      <section id="live" hidden>
+        <section id="progress" hidden></section>
+        <article id="result" hidden></article>
+        <div id="editor" class="grid">
+          <section class="sheet">
+            <div class="row">
+              <h1>在线审查</h1>
+              <button class="push" id="prefill">载入财务示例</button>
+            </div>
+            <p>
+              按规范追踪源码，生成修改建议和补丁。在线只做静态复核，执行测试与写回仓库请用本地版。
+            </p>
+            <fieldset id="inputs">
+              <h2>仓库源码</h2>
+              <div class="row actions">
+                <button id="pickFolder">选择项目目录</button
+                ><button id="pickZip">导入 ZIP</button
+                ><button id="pickFiles">选择文件</button>
+              </div>
+              <input
+                type="file"
+                id="folder"
+                webkitdirectory
+                multiple
+                hidden
+              /><input type="file" id="zip" accept=".zip" hidden /><input
+                type="file"
+                multiple
+                hidden
+                id="files"
+              />
+              <p class="muted" id="stats">
+                在浏览器中筛除依赖、隐藏文件、常见凭据文件和二进制文件。
+              </p>
+              <details id="omitted" hidden>
+                <summary></summary>
+                <pre></pre>
+              </details>
+              <div id="source" hidden>
+                <input
+                  id="project"
+                  aria-label="项目名"
+                  placeholder="项目名称"
+                />
+                <div class="row">
+                  <input
+                    id="filter"
+                    placeholder="按路径筛选文件"
+                    aria-label="筛选"
+                  /><button id="include">全选匹配</button
+                  ><button id="exclude">排除匹配</button>
+                </div>
+                <select id="paths" aria-label="源码文件"></select
+                ><label class="row check"
+                  ><input
+                    type="checkbox"
+                    id="included"
+                  />将此文件纳入审查</label
+                ><textarea
+                  spellcheck="false"
+                  class="code"
+                  rows="10"
+                  id="code"
+                  aria-label="编辑源码"
+                ></textarea>
+              </div>
+              <div class="row block">
+                <h2>审查依据</h2>
+                <button id="pickDoc" class="push">导入 PDF / TXT / MD</button>
+              </div>
+              <input
+                type="file"
+                id="doc"
+                hidden
+                accept=".pdf,.txt,.md,.markdown"
+              />
+              <p class="muted">
+                也可直接填写业务要求。用 Markdown 标题分隔章节。PDF
+                上传到本站提取文字，确认运行后才发送给模型。
+              </p>
+              <div class="row">
+                <input
+                  id="title"
+                  value="业务要求"
+                  aria-label="规范名称"
+                /><input id="version" value="v1" aria-label="版本" />
+              </div>
+              <textarea
+                id="policy"
+                rows="8"
+                aria-label="条款原文"
+                placeholder="例如：已记账凭证不得删除，后台同步也必须遵守。"
+              ></textarea>
+              <button class="link" id="restore" hidden>恢复完整原文</button>
+            </fieldset>
+            <p class="muted">
+              检查所选文件中是否有密钥和个人信息。预览时会上传勾选的源码与规范，15
+              分钟内可确认。
+            </p>
+            <button class="primary" id="preview">上传并核对范围</button
+            ><button class="link" id="back" hidden>返回编辑</button>
+            <div id="scope"></div>
+          </section>
+          <section class="sheet setup">
+            <h2>模型配置</h2>
+            <label>模型服务<select id="provider"></select></label
+            ><small id="endpoint"></small>
+            <label>模型名称<input id="model" autocomplete="off" /></label
+            ><label
+              >临时 API Key<input
+                id="key"
+                type="password"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="确认运行时提交"
+            /></label>
+            <p>
+              建议新建低额度测试 Key，完成后立即在服务商处删除。Key
+              经本站转交所选服务，仅在排队和运行期间保存在内存中。模型用量由你的账户承担。
+            </p>
+            <hr />
+            <h2 id="quota"></h2>
+            <p>
+              同一浏览器和同一 Key 每日各限 3 次，按提交顺序逐个运行。入队扣 1
+              次，北京时间零点重置。每次最多运行 30
+              分钟，长文档建议先选重点章节。
+            </p>
+            <label class="row check"
+              ><input
+                type="checkbox"
+                id="consent"
+              />我有权提交所选内容，同意将源码、条款及相关上下文发送至上述模型服务。</label
+            >
+            <button class="primary wide" id="start" disabled>
+              确认范围并排队
+            </button>
+            <p class="muted">报告含源码片段，完成后保留 1 小时，可手动清除。</p>
+          </section>
+        </div>
+      </section>
+    </main>
+    <dialog id="video">
+      <button class="link" id="close">关闭 ×</button
+      ><video controls playsinline preload="none" src="assets/demo.mp4"></video>
+    </dialog>
+    <footer class="wrap">
+      ClauseGuard · openJiuwen 四智能体审查
+      <a
+        href="https://github.com/openJiuwen-ai/agent-plugin/pull/22"
+        rel="noopener"
+        target="_blank"
+        >证据绑定插件 ↗</a
+      >
+    </footer>
+  </body>
+</html>

@@ -9,7 +9,13 @@ from urllib.parse import urlsplit
 
 from .sandbox import _safe_directory
 
-DEFAULT_BUNDLE = Path(__file__).parent / 'fixtures' / 'mdn-form' / 'bundle.json'
+# Static text snapshots never cross the project execution boundary.
+SOURCE_FILES = 12000
+SOURCE_BYTES = 64 * 1024 * 1024
+SOURCE_FILE_BYTES = 2 * 1024 * 1024
+SOURCE_DEPTH = 32
+
+DEFAULT_BUNDLE = Path(__file__).resolve().parent / 'fixtures' / 'mdn-form' / 'bundle.json'
 HTML_BOUNDARY = ('仅验证所选静态 HTML 的表单文字关联及原有控件行为；'
                  '法规适用性、浏览器渲染和其他无障碍要求需另行确认。')
 
@@ -18,7 +24,7 @@ def _relative(root: Path, value: str) -> Path:
     if not isinstance(value, str) or not value or any(ord(c) < 32 or ord(c) == 127 for c in value) or '\\' in value:
         raise ValueError('Expected a relative bundle path')
     p = Path(value)
-    if p.is_absolute() or '..' in p.parts or any(x.startswith('.') for x in p.parts) or len(p.parts) > 12:
+    if p.is_absolute() or '..' in p.parts or any(x.startswith('.') for x in p.parts) or len(p.parts) > SOURCE_DEPTH:
         raise ValueError('Bundle path traversal and hidden paths are forbidden')
     result = root / p
     if any(x.is_symlink() for x in [result, *result.parents]):
@@ -26,9 +32,9 @@ def _relative(root: Path, value: str) -> Path:
     return result
 
 
-def _read(path: Path) -> bytes:
+def _read(path: Path, limit: int = 512 * 1024) -> bytes:
     info = path.stat()
-    if not path.is_file() or info.st_nlink != 1 or info.st_size > 512 * 1024:
+    if not path.is_file() or info.st_nlink != 1 or info.st_size > limit:
         raise ValueError('Bundle inputs must be bounded ordinary files')
     return path.read_bytes()
 
@@ -52,7 +58,7 @@ def load_bundle(path: Path) -> dict:
     _safe_directory(path.parent)
     if path.is_symlink():
         raise ValueError('Bundle symlinks are forbidden')
-    data = json.loads(_read(path))
+    data = json.loads(_read(path, 16 * 1024 * 1024))
     if not isinstance(data, dict) or not isinstance(data.get('id'), str):
         raise ValueError('Input manifest must be an object with a text id')
     if data.get('version') != 1 or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', data.get('id', '')):
@@ -74,20 +80,24 @@ def load_bundle(path: Path) -> dict:
             raise ValueError('Repository provenance requires an exact commit')
     root = _relative(path.parent, data.get('source_root'))
     _safe_directory(root)
+    verification = data.get('verification', {})
+    if not isinstance(verification, dict):
+        raise ValueError('Verification metadata must be an object')
+    static = verification.get('profile') == 'source-review' and not verification.get('project_test')
     files = data.get('files')
-    if not isinstance(files, dict) or not 1 <= len(files) <= 512:
-        raise ValueError('Bundle must list one to 512 source files')
+    if not isinstance(files, dict) or not 1 <= len(files) <= (SOURCE_FILES if static else 512):
+        raise ValueError('Invalid number of source files')
     size = 0
     for name, digest in files.items():
         if not re.fullmatch(r'[0-9a-f]{64}', str(digest)):
             raise ValueError('Each source file requires a SHA-256 digest')
-        content = _read(_relative(root, name))
+        content = _read(_relative(root, name), SOURCE_FILE_BYTES if static else 512 * 1024)
         if hashlib.sha256(content).hexdigest() != digest:
             raise ValueError('Reviewed source hash mismatch: ' + name)
         if Path(name).suffix.lower() not in {'.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2'}:
             content.decode('utf-8')
         size += len(content)
-    if size > 8 * 1024 * 1024 or 'standard.json' in files:
+    if size > (SOURCE_BYTES if static else 8 * 1024 * 1024) or 'standard.json' in files:
         raise ValueError('Oversized bundle or reserved standard.json')
     if repo.get('kind') == 'local_snapshot':
         version = 'sha256:' + hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -96,10 +106,8 @@ def load_bundle(path: Path) -> dict:
     protected = data.get('protected_tests', [])
     if not isinstance(protected, list) or any(not isinstance(p, str) or p not in files for p in protected):
         raise ValueError('Protected tests must reference original files')
-    verification = data.get('verification', {})
-    if not isinstance(verification,dict):raise ValueError('Verification must be an object')
     profile = verification.get('profile')
-    standard = json.loads(_read(_relative(path.parent, data.get('standard'))))
+    standard = json.loads(_read(_relative(path.parent, data.get('standard')), 8 * 1024 * 1024))
     if not isinstance(standard, dict):
         raise ValueError('Standard document must be an object')
     for k in ('name', 'version', 'license'):

@@ -23,7 +23,7 @@ from clauseguard_evidence.core import only_added_tests
 
 from .paired import compare_tests, clause_coverage
 from .sandbox import OUTPUT_LIMIT, SandboxError, SeatbeltSandbox, _safe_directory, sandbox_status
-from .inputs import DEFAULT_BUNDLE, HTML_BOUNDARY, html_form_checks, load_bundle
+from .inputs import SOURCE_BYTES, SOURCE_FILE_BYTES, SOURCE_DEPTH, DEFAULT_BUNDLE, HTML_BOUNDARY, html_form_checks, load_bundle
 
 
 _LIMITATIONS = [HTML_BOUNDARY,
@@ -32,10 +32,6 @@ _LIMITATIONS = [HTML_BOUNDARY,
     '受控进程组会回收，当前环境没有完整的 CPU、内存与磁盘配额。',
     '法规适用性由部署、义务主体及补充材料决定。',
 ]
-
-_FILE_LIMIT = 512 * 1024
-_WORKSPACE_LIMIT = 8 * 1024 * 1024
-_ENTRY_LIMIT = 2048
 
 
 def _hash(data: bytes) -> str:
@@ -69,6 +65,10 @@ class AutonomousWorkspace:
         self.bundle = bundle
         self.source_review = bundle['verification']['profile'] == 'source-review'
         self.execution_enabled = not self.source_review or bool(bundle['verification'].get('project_test'))
+        self.file_limit = 512 * 1024 if self.execution_enabled else SOURCE_FILE_BYTES
+        self.workspace_limit = 8 * 1024 * 1024 if self.execution_enabled else SOURCE_BYTES + SOURCE_FILE_BYTES
+        self.entry_limit = 2048 if self.execution_enabled else 32000
+        self.depth_limit = 12 if self.execution_enabled else SOURCE_DEPTH
         self.case = copy.deepcopy(bundle['case'])
         self.standard = copy.deepcopy(bundle['standard'])
         self.boundary = bundle["standard"].get("assessment_plan",{}).get("boundary",HTML_BOUNDARY)
@@ -116,7 +116,7 @@ class AutonomousWorkspace:
         if not isinstance(relative, str) or not relative or '\x00' in relative or '\\' in relative:
             raise ValueError('Expected a literal relative workspace path')
         path = Path(relative)
-        if path.is_absolute() or '..' in path.parts or len(path.parts) > 12:
+        if path.is_absolute() or '..' in path.parts or len(path.parts) > self.depth_limit:
             raise ValueError('Absolute paths, traversal and excessive depth are forbidden')
         if relative == '.' and directory:
             parts = ()
@@ -154,8 +154,8 @@ class AutonomousWorkspace:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ValueError('Only ordinary, non-hardlinked files are readable')
-            data = stream.read(_FILE_LIMIT + 1)
-        if len(data) > _FILE_LIMIT:
+            data = stream.read(self.file_limit + 1)
+        if len(data) > self.file_limit:
             raise ValueError('File exceeds bounded read limit')
         return data
 
@@ -167,14 +167,14 @@ class AutonomousWorkspace:
 
         def visit(directory: Path, depth: int) -> None:
             nonlocal total, entries
-            if depth > 12:
+            if depth > self.depth_limit:
                 errors.append('Workspace exceeds depth limit')
                 return
             # scandir is consumed incrementally, never an unbounded rglob/list.
             with os.scandir(directory) as listing:
                 for entry in listing:
                     entries += 1
-                    if entries > _ENTRY_LIMIT:
+                    if entries > self.entry_limit:
                         errors.append('Workspace exceeds entry limit; evidence incomplete')
                         return
                     path = Path(entry.path)
@@ -186,13 +186,13 @@ class AutonomousWorkspace:
                         else:
                             data = self._bytes(path)
                             total += len(data)
-                            if total > _WORKSPACE_LIMIT:
+                            if total > self.workspace_limit:
                                 errors.append('Workspace exceeds total byte limit; evidence incomplete')
                                 return
                             files[relative] = data
                     except (OSError, ValueError) as exc:
                         errors.append(f'{relative}: {exc}')
-                    if entries > _ENTRY_LIMIT or total > _WORKSPACE_LIMIT:
+                    if entries > self.entry_limit or total > self.workspace_limit:
                         return
         try:
             self._path('.', directory=True)
@@ -261,8 +261,8 @@ class AutonomousWorkspace:
                                  'version': self.standard['version'], 'read_only': True},
                     'source': copy.deepcopy(self._provenance), 'sandbox': copy.deepcopy(self._sandbox_info),
                     'limits': {'command_timeout_s': 60, 'command_output_bytes': OUTPUT_LIMIT,
-                               'file_bytes': _FILE_LIMIT, 'workspace_bytes': _WORKSPACE_LIMIT,
-                               'workspace_entries': _ENTRY_LIMIT},
+                               'file_bytes': self.file_limit, 'workspace_bytes': self.workspace_limit,
+                               'workspace_entries': self.entry_limit},
                     'limitations': list(self.limitations)}
 
     def _write_artifact(self, name: str, content: str) -> None:
@@ -335,7 +335,7 @@ class AutonomousWorkspace:
                 self._final_digest = self._digest(files, [])
                 self._final_command_count = len(self._commands)
 
-    def list_files(self, path: str = '.') -> dict:
+    def list_files(self, path: str = '.', offset: int = 0) -> dict:
         with self._lock:
             self._require_prepared()
             root = self._path(path, directory=True)
@@ -348,7 +348,19 @@ class AutonomousWorkspace:
             names = sorted(p for p in files if p.startswith(prefix))
             if root == self.workspace:
                 names.append('standard.json')
-            return {'path': path, 'files': sorted(names), 'virtual_read_only': ['standard.json']}
+            if type(offset) is not int or not 0 <= offset <= len(names):
+                raise ValueError('Invalid file offset')
+            page, remaining = [], OUTPUT_LIMIT - 1024
+            for name in sorted(names)[offset:]:
+                remaining -= len(json.dumps(name)) + 2
+                if remaining < 0:
+                    break
+                page.append(name)
+            result = {'path': path, 'files': page, 'virtual_read_only': ['standard.json']}
+            if offset or len(page) < len(names):
+                end = offset + len(page)
+                result.update(total=len(names), next_offset=end if end < len(names) else None)
+            return result
 
     def _standard_source(self) -> str:
         view = copy.deepcopy(self.standard)
@@ -449,8 +461,8 @@ class AutonomousWorkspace:
 
     def _write_text(self, path: str, content: str) -> dict:
         with self._lock:
-            if len(content.encode()) > _FILE_LIMIT:
-                raise ValueError("Replacement exceeds the 512 KiB file limit")
+            if len(content.encode()) > self.file_limit:
+                raise ValueError("Replacement exceeds the workspace file limit")
             dest = self._path(path)
             relative = dest.relative_to(self.workspace).as_posix()
             if relative == 'standard.json' or relative in self._protected:

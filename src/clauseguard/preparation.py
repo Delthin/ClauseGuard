@@ -12,6 +12,7 @@ from uuid import uuid4
 from tempfile import TemporaryDirectory
 from .inputs import DEFAULT_BUNDLE, _read, _relative, _text, _web, load_bundle
 from .sandbox import _safe_directory
+from .inputs import SOURCE_FILES, SOURCE_BYTES, SOURCE_FILE_BYTES
 
 class _FormSource(HTMLParser):
     def __init__(self, text):
@@ -91,8 +92,10 @@ def prepare_input(payload: dict, store: Path, *, provenance: dict | None = None,
     profile = payload.get('profile', 'html-form-labels')
     if profile not in {'html-form-labels','web-accessibility','source-review'}:raise ValueError('未知检查类型')
     source_review = profile == 'source-review'
+    static = source_review and not payload.get('project_test')
+    snapshot_limit = SOURCE_FILES if static else (512 if profile in {'web-accessibility', 'source-review'} else 128)
     incoming = payload.get('files')
-    if not isinstance(incoming, list) or not 1 <= len(incoming) <= (512 if source_review else 16):
+    if not isinstance(incoming, list) or not 1 <= len(incoming) <= (snapshot_limit if source_review else 16):
         raise ValueError('请选择有界源码文件；网页检查最多 16 个 HTML 入口')
     content, hashes, targets, seen = {}, {}, {}, set()
     for item in incoming:
@@ -101,14 +104,14 @@ def prepare_input(payload: dict, store: Path, *, provenance: dict | None = None,
         name = unicodedata.normalize('NFC', _text(item.get('path'), 'file path', 1000))
         relative = _relative(Path('/input'), name).relative_to('/input').as_posix()
         if relative.casefold() in seen or (not source_review and Path(relative).suffix.lower() not in {'.html', '.htm'}):
-            raise ValueError('仅接收名称不重复的 HTML 文件')
+            raise ValueError('快照路径不能重复，网页入口须为 HTML')
         seen.add(relative.casefold())
         text = item.get('content')
         if not isinstance(text, str):
             raise ValueError('文件须为 UTF-8 文本')
         data = text.encode('utf-8')
-        if (not data and not source_review) or b'\x00' in data or len(data) > (512 if source_review else 128) * 1024:
-            raise ValueError('源码须为有界 UTF-8 文本；单文件最多 512 KiB，HTML 入口最多 128 KiB')
+        if (not data and not source_review) or b'\x00' in data or len(data) > (SOURCE_FILE_BYTES if static else (512 if source_review else 128) * 1024):
+            raise ValueError('请检查 UTF-8 编码和文件大小（纯静态源码 2 MiB，执行模式 512 KiB，HTML 入口 128 KiB）')
         content[relative], hashes[relative] = data, hashlib.sha256(data).hexdigest()
         if profile == 'web-accessibility':
             targets[relative] = {}
@@ -116,7 +119,7 @@ def prepare_input(payload: dict, store: Path, *, provenance: dict | None = None,
             controls = _FormSource(text).controls()
             if controls:targets[relative] = controls
     context = payload.get('context_files', [])
-    if not isinstance(context, list) or len(context) + len(content) > (512 if profile in {'web-accessibility','source-review'} else 128):
+    if not isinstance(context, list) or len(context) + len(content) > snapshot_limit:
         raise ValueError('项目快照超过本轮源码文件上限')
     for item in context:
         if not isinstance(item, dict):
@@ -132,7 +135,7 @@ def prepare_input(payload: dict, store: Path, *, provenance: dict | None = None,
         data = text.encode(); seen.add(relative.casefold())
         content[relative], hashes[relative] = data, hashlib.sha256(data).hexdigest()
     assets = payload.get('asset_files', [])
-    if not isinstance(assets,list) or len(assets)+len(content)>(512 if profile in {'web-accessibility','source-review'} else 128):raise ValueError('源码与资源文件超过本轮数量上限')
+    if not isinstance(assets,list) or len(assets)+len(content)>snapshot_limit:raise ValueError('源码与资源文件超过本轮数量上限')
     for asset in assets:
         if not isinstance(asset,dict):raise ValueError('资源文件须为对象')
         name=_relative(Path('/input'),asset.get('path')).relative_to('/input').as_posix()
@@ -144,7 +147,7 @@ def prepare_input(payload: dict, store: Path, *, provenance: dict | None = None,
         except ValueError as exc:raise ValueError('资源文件编码无效') from exc
         if not data or len(data)>(512 if profile in {'web-accessibility','source-review'} else 128)*1024:raise ValueError('资源文件超过单文件上限')
         content[name]=data;hashes[name]=hashlib.sha256(data).hexdigest();seen.add(name.casefold())
-    if sum(map(len, content.values())) > (8 if profile in {'web-accessibility','source-review'} else 2) * 1024 * 1024 or (not targets and not source_review):
+    if sum(map(len, content.values())) > (SOURCE_BYTES if static else (8 if profile in {'web-accessibility','source-review'} else 2) * 1024 * 1024) or (not targets and not source_review):
         raise ValueError('源码量超过本轮上限，或没有可检查的 HTML 入口／表单控件')
     base = load_bundle(DEFAULT_BUNDLE)
     standard = copy.deepcopy(base['standard'])

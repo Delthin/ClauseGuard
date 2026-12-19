@@ -65,7 +65,7 @@ def _tool_definitions():
         'finding_id': text, 'explanation': text, 'command_ids': {'type': 'array', 'items': text}},
         'required': ['finding_id', 'explanation', 'command_ids'], 'additionalProperties': False}
     definitions = [
-        ('list_files', '列出工作区文件与只读 standard.json。', {'path': {**text, 'default': '.'}}, []),
+        ('list_files', '列出工作区文件与只读 standard.json。大仓库按 next_offset 续读，或指定子目录、搜索关键字定位。', {'path': {**text, 'default': '.'}, 'offset': {'type': 'integer', 'minimum': 0}}, []),
         ('read_file', '读取当前标准、源码或测试，返回真实行号。', line_args, ['path']),
         ('read_baseline', '读取不可修改的原始源码；用来独立对照补丁。', line_args, ['path']),
         ('search_text', '字面搜索当前工作区文本与行号。', {'query': text, 'path': {**text, 'default': '.'}}, ['query']),

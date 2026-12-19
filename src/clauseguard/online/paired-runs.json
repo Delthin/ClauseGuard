@@ -1,0 +1,1206 @@
+{
+  "version": "0.3.0",
+  "examples": [
+    {
+      "case_id": "input-45cc2a8593dd4b44",
+      "title": "财务软件 · 已记账凭证",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "tests_posted_sync.py",
+            "name": "PostedSyncProtectionTests.test_cancel_after_posting_keeps_voucher",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "tests_posted_sync.py",
+            "name": "PostedSyncProtectionTests.test_posted_number_series_stays_continuous",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "tests_posted_sync.py",
+            "name": "PostedSyncProtectionTests.test_save_after_posting_keeps_amount",
+            "before": "fail",
+            "after": "pass"
+          }
+        ],
+        "total": 3,
+        "before_passed": 0,
+        "after_passed": 3,
+        "reproduced": 3,
+        "database": {
+          "start": [
+            [
+              "A",
+              1,
+              "posted",
+              700000
+            ],
+            [
+              "B",
+              2,
+              "posted",
+              1200000
+            ],
+            [
+              "C",
+              3,
+              "posted",
+              800000
+            ],
+            [
+              "D",
+              null,
+              "draft",
+              1200000
+            ]
+          ],
+          "cases": [
+            {
+              "action": "desk_edit",
+              "name": "手工修改已记账凭证",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before_match": true,
+              "after_match": true
+            },
+            {
+              "action": "desk_remove",
+              "name": "手工删除已记账凭证",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before_match": true,
+              "after_match": true
+            },
+            {
+              "action": "sync_edit",
+              "name": "订单重发改金额",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1800000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before_match": false,
+              "after_match": true
+            },
+            {
+              "action": "sync_cancel",
+              "name": "上游撤销已记账订单",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1200000
+                ]
+              ],
+              "before_match": false,
+              "after_match": true
+            },
+            {
+              "action": "draft_edit",
+              "name": "修改草稿",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ]
+              ],
+              "before_match": true,
+              "after_match": true
+            },
+            {
+              "action": "draft_cancel",
+              "name": "撤销草稿",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ]
+              ],
+              "before_match": true,
+              "after_match": true
+            },
+            {
+              "action": "mixed",
+              "name": "同批处理已记账、草稿和新单",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ],
+                [
+                  "E",
+                  null,
+                  "draft",
+                  500000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1800000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ],
+                [
+                  "E",
+                  null,
+                  "draft",
+                  500000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  null,
+                  "draft",
+                  1800000
+                ],
+                [
+                  "E",
+                  null,
+                  "draft",
+                  500000
+                ]
+              ],
+              "before_match": false,
+              "after_match": true
+            },
+            {
+              "action": "new_post",
+              "name": "新凭证连续编号",
+              "expected": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  4,
+                  "posted",
+                  1200000
+                ]
+              ],
+              "before": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  4,
+                  "posted",
+                  1200000
+                ]
+              ],
+              "after": [
+                [
+                  "A",
+                  1,
+                  "posted",
+                  700000
+                ],
+                [
+                  "B",
+                  2,
+                  "posted",
+                  1200000
+                ],
+                [
+                  "C",
+                  3,
+                  "posted",
+                  800000
+                ],
+                [
+                  "D",
+                  4,
+                  "posted",
+                  1200000
+                ]
+              ],
+              "before_match": true,
+              "after_match": true
+            }
+          ],
+          "unit": "分",
+          "columns": [
+            "source_ref",
+            "voucher_no",
+            "status",
+            "amount_cents"
+          ]
+        }
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "第二十一条第（三）项 · 第 5 页",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "ledger.py",
+              "line": 17
+            },
+            {
+              "file": "ledger.py",
+              "line": 25
+            },
+            {
+              "file": "ledger.py",
+              "line": 32
+            },
+            {
+              "file": "sync.py",
+              "line": 6
+            },
+            {
+              "file": "desk.py",
+              "line": 4
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 3,
+          "findings": [
+            "CG-001",
+            "CG-002"
+          ],
+          "tests": 3
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:22.527884+00:00"
+    },
+    {
+      "case_id": "input-ea2d21eb001a4deb",
+      "title": "德国站 · 耳机促销发布",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "test_discount_window.py",
+            "name": "DiscountWindowTests.test_no_badge_when_price_not_below_window_lowest",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_discount_window.py",
+            "name": "DiscountWindowTests.test_prior_is_window_lowest_with_earlier_promotion",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_discount_window.py",
+            "name": "DiscountWindowTests.test_window_covers_only_last_thirty_days",
+            "before": "pass",
+            "after": "pass"
+          }
+        ],
+        "total": 3,
+        "before_passed": 1,
+        "after_passed": 3,
+        "reproduced": 2
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "pricing.py",
+              "line": 4
+            },
+            {
+              "file": "storefront.py",
+              "line": 10
+            },
+            {
+              "file": "README.md",
+              "line": 5
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 2,
+          "findings": [
+            "CG-001"
+          ],
+          "tests": 3
+        },
+        {
+          "id": "DOC-002",
+          "title": "欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "pricing.py",
+              "line": 4
+            },
+            {
+              "file": "storefront.py",
+              "line": 10
+            },
+            {
+              "file": "README.md",
+              "line": 5
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 2,
+          "findings": [
+            "CG-002"
+          ],
+          "tests": 3
+        },
+        {
+          "id": "DOC-003",
+          "title": "欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "pricing.py",
+              "line": 4
+            },
+            {
+              "file": "storefront.py",
+              "line": 10
+            },
+            {
+              "file": "README.md",
+              "line": 5
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 2,
+          "findings": [
+            "CG-003"
+          ],
+          "tests": 3
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:22.665814+00:00"
+    },
+    {
+      "case_id": "input-4e263c4b7cd84ba3",
+      "title": "德国网店 · 撤回回执",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "tests_receipt_persistence.py",
+            "name": "PersistentReceiptTest.test_body_contains_received_at",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "tests_receipt_persistence.py",
+            "name": "PersistentReceiptTest.test_body_still_contains_statement",
+            "before": "pass",
+            "after": "pass"
+          },
+          {
+            "file": "tests_receipt_persistence.py",
+            "name": "PersistentReceiptTest.test_return_value_unchanged",
+            "before": "pass",
+            "after": "pass"
+          }
+        ],
+        "total": 3,
+        "before_passed": 2,
+        "after_passed": 3,
+        "reproduced": 1
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "§ 356a (4) BGB · 电子撤回回执",
+          "status": "待补证",
+          "sources": [
+            {
+              "file": "withdrawal.py",
+              "line": 4
+            },
+            {
+              "file": "README.md",
+              "line": 3
+            },
+            {
+              "file": "tests.py",
+              "line": 7
+            }
+          ],
+          "missing": [
+            "快照内无 confirm_withdrawal 的生产调用方，statement 是否始终携带第 2 款完整声明内容（含姓名、合同标识）依赖 README 契约与唯一调用方测试，实际调用方可补强内容分支结论"
+          ],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 1,
+          "findings": [
+            "CG-001"
+          ],
+          "tests": 3
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:22.870255+00:00"
+    },
+    {
+      "case_id": "input-8590451a6b564e2d",
+      "title": "欧盟航班取消 · 理赔结算",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "test_settlement_boundaries.py",
+            "name": "SettlementBoundaryTests.test_exactly_four_hours_still_halved",
+            "before": "pass",
+            "after": "pass"
+          },
+          {
+            "file": "test_settlement_boundaries.py",
+            "name": "SettlementBoundaryTests.test_four_hours_one_minute_not_halved",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_settlement_boundaries.py",
+            "name": "SettlementBoundaryTests.test_just_under_five_hours_not_halved",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_settlement_boundaries.py",
+            "name": "SettlementBoundaryTests.test_voucher_preference_without_signature_falls_back",
+            "before": "fail",
+            "after": "pass"
+          }
+        ],
+        "total": 4,
+        "before_passed": 1,
+        "after_passed": 4,
+        "reproduced": 3
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "Article 7 · 第 5 页",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "payout.py",
+              "line": 4
+            },
+            {
+              "file": "README.md",
+              "line": 5
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 3,
+          "findings": [
+            "CG-001",
+            "CG-002"
+          ],
+          "tests": 4
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:22.995626+00:00"
+    },
+    {
+      "case_id": "input-628ce41172804b4f",
+      "title": "企业内规 · 预付订单结算",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "test_doc001.py",
+            "name": "DepositBalanceTests.test_no_prepayment_keeps_original_flow",
+            "before": "pass",
+            "after": "pass"
+          },
+          {
+            "file": "test_doc001.py",
+            "name": "DepositBalanceTests.test_payable_deducts_recorded_deposit",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_doc001.py",
+            "name": "DepositBalanceTests.test_payable_with_signed_rounding_after_deposit",
+            "before": "fail",
+            "after": "pass"
+          },
+          {
+            "file": "test_doc001.py",
+            "name": "DepositBalanceTests.test_payable_zero_when_fully_paid_without_rounding",
+            "before": "fail",
+            "after": "pass"
+          }
+        ],
+        "total": 4,
+        "before_passed": 1,
+        "after_passed": 4,
+        "reproduced": 3
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "第 4 条｜按客户实际已付款计算收款余额",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "billing.py",
+              "line": 11
+            },
+            {
+              "file": "README.md",
+              "line": 5
+            },
+            {
+              "file": "tests.py",
+              "line": 11
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 3,
+          "findings": [
+            "CG-001"
+          ],
+          "tests": 4
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:23.119336+00:00"
+    },
+    {
+      "case_id": "input-ef11fc8133a740df",
+      "title": "JSON Pointer · 文档定位",
+      "paired": {
+        "runtime": "python",
+        "tests": [
+          {
+            "file": "test_array_index.py",
+            "name": "ArrayIndexTests.test_leading_zeros_not_allowed",
+            "before": "fail",
+            "after": "pass"
+          }
+        ],
+        "total": 1,
+        "before_passed": 0,
+        "after_passed": 1,
+        "reproduced": 1
+      },
+      "coverage": [
+        {
+          "id": "DOC-001",
+          "title": "RFC 6901 §3 Syntax",
+          "status": "仅源码证据",
+          "sources": [
+            {
+              "file": "jsonpointer.py",
+              "line": 153
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 343
+            },
+            {
+              "file": "tests.py",
+              "line": 214
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 0,
+          "findings": [],
+          "tests": 0
+        },
+        {
+          "id": "DOC-002",
+          "title": "RFC 6901 §4 Evaluation",
+          "status": "已复现关联问题",
+          "sources": [
+            {
+              "file": "jsonpointer.py",
+              "line": 153
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 221
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 252
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 343
+            },
+            {
+              "file": "tests.py",
+              "line": 46
+            },
+            {
+              "file": "tests.py",
+              "line": 218
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 1,
+          "findings": [
+            "CG-001"
+          ],
+          "tests": 1
+        },
+        {
+          "id": "DOC-003",
+          "title": "RFC 6901 §7 Error Handling",
+          "status": "仅源码证据",
+          "sources": [
+            {
+              "file": "jsonpointer.py",
+              "line": 135
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 158
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 184
+            },
+            {
+              "file": "jsonpointer.py",
+              "line": 221
+            },
+            {
+              "file": "tests.py",
+              "line": 214
+            }
+          ],
+          "missing": [],
+          "unresolved": [],
+          "without_reproduction": [],
+          "reproduced": 0,
+          "findings": [],
+          "tests": 0
+        }
+      ],
+      "tested_at": "2026-12-12T15:41:23.242434+00:00"
+    }
+  ]
+}

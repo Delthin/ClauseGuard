@@ -79,18 +79,18 @@ def _legacy_sections(lines, title, parser_version):
 def import_document(value):
     if not isinstance(value,dict):raise ValueError('条款文档须包含名称、版本和正文')
     title=_text(value.get('title'),'document title',200);version=_text(value.get('version'),'document version',200)
-    text=_text(value.get('text'),'document text',32000);url=value.get('source_url') or ''
+    text=_text(value.get('text'),'document text',512 * 1024);url=value.get('source_url') or ''
     if url:_web(url)
     parser_version = value.get("parser_version", 1 if "sha256" in value else 3)
     if type(parser_version) is not int or parser_version not in (1, 2, 3): raise ValueError("未知条款拆分版本")
     if parser_version == 3: text = value["text"]
     lines = text.splitlines()
     sections = _markdown_sections(text, title) if parser_version == 3 else _legacy_sections(lines, title, parser_version)
-    if len(sections)>16:raise ValueError('每次导入最多 16 个条款段落，请选择本轮需要审查的章节')
+    if len(sections) > 512: raise ValueError('单份规范最多解析 512 个章节，请分卷导入')
     requirements=[]
     for index,(start,heading,end) in enumerate(sections):
         excerpt='\n'.join(lines[start:end]).strip()
-        _text(excerpt,'clause text',8000)
+        _text(excerpt,'clause text',512 * 1024)
         requirements.append({'id':f'DOC-{index+1:03d}','title':heading[:200],'text':excerpt,'version':version,'source_url':url,
             'document_title':title,'line_start':start+1,'line_end':end,'classification':'source_review'})
     result = {'title':title,'version':version,'source_url':url,'text':text,'sha256':hashlib.sha256(text.encode()).hexdigest(),'requirements':requirements}
