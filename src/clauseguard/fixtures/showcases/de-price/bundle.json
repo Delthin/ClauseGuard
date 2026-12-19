@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "input-ea2d21eb001a4deb",
+  "name": "德国站 · 耳机促销发布",
+  "description": "用户确认的仓库源码与版本化条款快照；无需 HTML、浏览器或构建服务。",
+  "task": "读取 standard.json，按条款追踪仓库中的实现、调用者、接口、构建配置与原有测试。对每个 review_requirements 记录适用性、原始源码引用及具体缺失证据。只有能以源码证实的违反才用 record_finding 引用该条款 ID；零发现合法，不把部署未知当成缺陷。修复可证实的问题，保留原有功能。静态模式未配置 project_test 时禁止执行，不新建伪测试证明合规；若明确配置 project_test，则在沙箱执行，并记录真实失败。独立审查必须核对原文、原始与修改后源码及完整补丁。最终区分源码复核、运行测试与人工待办，绝不宣称法规自动通过。",
+  "repository": {
+    "name": "德国站 · 耳机促销发布",
+    "kind": "local_snapshot",
+    "url": "",
+    "commit": null,
+    "version": "sha256:219cb7606c4efa2660a81ed5400e63b185d18c4e329f38375cce5cf18dc23fc0",
+    "license": "用户提供，许可与处理权限由输入确认",
+    "git_commit": "5af3b4bf2f99b17b7f54325def7513c9367a8782",
+    "git_branch": "main",
+    "git_dirty": false,
+    "project_id": "project-8faafeb9db4941bd",
+    "source_paths": "pricing.py\nstorefront.py\ntests.py\nREADME.md",
+    "scan_profile": "source-review"
+  },
+  "source_root": "source",
+  "files": {
+    "README.md": "434a72f4943eeaa9347b46d7be3122cbe1d061e0d64aa84ab1419f91240c6a1a",
+    "pricing.py": "e572140e379b8f87e3e5c96efa4d8d66b58bc695c2101950ae3807f6b12fbecf",
+    "storefront.py": "6a3876988a2a2bfc26d703af8b0b22bb2895f6436b767bd5759e445f5572571d",
+    "tests.py": "72e463d0f45371ec2f46e9117c74f8adf4168eb8bde22939398d1eeb7abfd16f"
+  },
+  "protected_tests": [
+    "tests.py"
+  ],
+  "standard": "requirements.json",
+  "verification": {
+    "profile": "source-review",
+    "targets": {},
+    "project_test": {
+      "runtime": "python",
+      "arguments": [
+        "-m",
+        "unittest",
+        "tests",
+        "-v"
+      ]
+    }
+  }
+}

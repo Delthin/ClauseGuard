@@ -1,0 +1,1188 @@
+{# -*- jinja2 -*-
+   ClauseGuard 独立审计报告模板（数据结构 2.0，兼容 1.x report.json）。
+   Swiss Editorial × Deep Forest Ink 统一设计语言，零外部依赖，离线单文件可阅读与打印。
+   全部动态文本经 Jinja 自动转义；所有外部链接经 safe_url 协议白名单校验；
+   运行路径在渲染层经 redact_paths 脱敏，不改动原始 report.json 证据指纹。
+#}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ report.title | default('代码合规审查报告', true) | redact_paths }} · ClauseGuard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230F4C3A'/%3E%3Cpath d='M18 6.5 28 10.2v7.2c0 6.2-4.2 10.6-10 12.6-5.8-2-10-6.4-10-12.6v-7.2L18 6.5Z' fill='none' stroke='%23EAF3EF' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='m13.5 18 3.1 3.1 6.2-6.6' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --accent: #0F4C3A;
+    --accent-hover: #0A382B;
+    --accent-mid: #1B6B53;
+    --accent-wash: #EAF3EF;
+    --accent-tint: #F2F8F5;
+    --accent-border: #BDD6CB;
+
+    --canvas: #F4F6F5;
+    --paper: #EEF2F0;
+    --panel: #FFFFFF;
+    --line: #DFE6E2;
+    --line-strong: #C5D0CA;
+
+    --ink-950: #101916;
+    --ink-900: #16221E;
+    --ink-700: #2C3E38;
+    --text: #101916;
+    --text-2: #3E4E48;
+    --text-3: #5A6B64;
+
+    --ok: #126A46; --ok-wash: #E7F5ED; --ok-border: #AFDBC3;
+    --warn: #945200; --warn-wash: #FDF3E2; --warn-border: #E8CAA0;
+    --bad: #B42318; --bad-wash: #FEECEB; --bad-border: #F2B8B3;
+
+    --font-ui: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--canvas); }
+  body {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { color: var(--accent-hover); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* 桌面双栏出版布局：左侧粘性目录 + 右侧独立审计报告纸面 */
+  .report-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 20px;
+  }
+  .toc-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--text);
+  }
+  .toc-brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; display: block; line-height: 1.2; }
+  .toc-brand-sub { font-size: 12px; color: var(--text-3); display: block; }
+  .toc-nav { display: grid; gap: 3px; }
+  .toc-nav a {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 6px 9px;
+    border-radius: 6px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .toc-nav a:hover { background: var(--accent-wash); color: var(--accent); }
+  .toc-foot {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--text-3);
+    line-height: 1.55;
+  }
+
+  .doc {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 0 0 14px 14px;
+    padding: 36px 40px 48px;
+    box-shadow: 0 1px 3px rgba(16, 25, 22, 0.05);
+    counter-reset: sec finding;
+  }
+
+  /* 报告眉头 */
+  .doc-head {
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .doc-head-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .doc-head h1 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .doc-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: 5px;
+    padding: 3px 9px;
+    background: var(--accent-wash);
+  }
+  .stamp.st-outcome-ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-wash); }
+  .stamp.st-outcome-bad { color: var(--bad); border-color: var(--bad-border); background: var(--bad-wash); }
+  .stamp.st-outcome-warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-wash); }
+  .stamp.st-neutral { color: var(--text-2); border-color: var(--line-strong); background: var(--canvas); }
+
+  .doc-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    font-size: 13px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 18px;
+  }
+  .doc-meta > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .doc-meta dt { color: var(--text-3); font-weight: 500; }
+  .doc-meta dd { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+
+  /* 失败提示 */
+  .fail-box { border-color: var(--bad-border); background: var(--bad-wash); margin-bottom: 28px; }
+  .fail-box .box-t { color: var(--bad); }
+
+  /* 章节 */
+  .sec { margin-bottom: 36px; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 24px; }
+  .sec h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.015em;
+    border-bottom: 1px solid var(--line-strong);
+    padding-bottom: 9px;
+    margin-bottom: 16px;
+    counter-increment: sec;
+  }
+  .sec h2::before {
+    content: counter(sec, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 10px;
+  }
+  .sec.appendix h2::before { content: none; }
+  .sec h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .sec h3.sub { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 16px 0 8px; }
+  .sec h3.sub.mono { font-family: var(--font-mono); color: var(--accent); }
+  .sec h4 { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 14px 0 7px; }
+  .sec p { margin-bottom: 10px; max-width: 68ch; }
+  .sec ul { padding-left: 0; list-style: none; display: grid; gap: 5px; margin-bottom: 10px; }
+  .sec ul li { padding-left: 16px; position: relative; color: var(--text-2); }
+  .sec ul li::before { content: "·"; position: absolute; left: 3px; color: var(--accent); font-weight: 700; }
+
+  .note { font-size: 13.5px; color: var(--text-2); }
+  .box {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 13px 16px;
+    font-size: 13.5px;
+    background: var(--canvas);
+    margin: 10px 0;
+  }
+  .box-t { font-weight: 700; color: var(--accent); display: block; margin-bottom: 4px; }
+  .agent-note {
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+    border-left: 3.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .agent-note > :last-child { margin-bottom: 0; }
+  .agent-note h2::before { content: none; }
+  .agent-note h2 { counter-increment: none; border-bottom: none; padding-bottom: 0; margin-bottom: 6px; font-size: 15px; }
+
+  /* 精密 KPI 读数账簿 */
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--line);
+    gap: 1px;
+    margin-bottom: 14px;
+  }
+  .readout > div { padding: 12px 15px; background: var(--panel); }
+  .readout dt { font-size: 12.5px; color: var(--text-3); margin-bottom: 3px; }
+  .readout dd { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--accent); line-height: 1.25; }
+
+  /* 状态徽章 */
+  .tchip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 2px 8px;
+    color: var(--text-2);
+    background: var(--canvas);
+    white-space: nowrap;
+  }
+  .t-ok   { color: var(--ok);   border-color: var(--ok-border);   background: var(--ok-wash); }
+  .t-warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-wash); }
+  .t-bad  { color: var(--bad);  border-color: var(--bad-border);  background: var(--bad-wash); }
+  .t-ink  { color: var(--accent); border-color: var(--accent-border); background: var(--accent-wash); }
+  .t-off  { color: var(--text-3); }
+
+  /* 条款块：深松绿左边界 */
+  .req-block {
+    background: var(--accent-tint);
+    border: 1px solid var(--accent-border);
+    border-left: 3.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 13px 16px;
+    margin-bottom: 12px;
+  }
+  .req-id {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--panel);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 1px 7px;
+  }
+  .f-basis { display: block; font-size: 13px; color: var(--text-2); margin-top: 3px; }
+  .req-block .req-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .req-block .req-title { font-weight: 700; font-size: 15px; color: var(--text); }
+  .req-block .req-sum { font-size: 13.5px; color: var(--text-2); margin-bottom: 6px; }
+  details.orig { margin-top: 6px; }
+  details.orig summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 600; }
+  details.orig p { font-size: 13.5px; color: var(--text-2); margin-top: 8px; line-height: 1.7; background: var(--panel); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); }
+  .req-src { font-size: 12.5px; margin-top: 6px; color: var(--text-3); }
+
+  /* 发现块 */
+  .finding {
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+    background: var(--panel);
+    counter-increment: finding;
+  }
+  .f-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .f-title { font-size: 17px; font-weight: 700; line-height: 1.45; margin-bottom: 12px; color: var(--text); }
+  .f-meta {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .f-meta > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .f-meta dt { color: var(--text-3); }
+  .f-meta dd { min-width: 0; overflow-wrap: anywhere; }
+
+  /* 代码与补丁 */
+  .code {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #FAFBFB;
+    overflow-x: auto;
+    padding: 8px 0;
+    margin: 8px 0 12px;
+  }
+  .cl, .dl { display: flex; white-space: pre; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65; }
+  .cl .ln {
+    flex: none;
+    width: 52px;
+    text-align: right;
+    padding: 0 12px;
+    color: var(--text-3);
+    border-right: 1px solid var(--line);
+    margin-right: 12px;
+    user-select: none;
+  }
+  .cl .lc, .dl .lc { padding: 0 14px 0 0; min-width: 100%; }
+  .dl .lc { padding-left: 14px; }
+  .patch {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    overflow-x: auto;
+    background: var(--panel);
+    padding: 8px 0;
+    margin: 8px 0 12px;
+  }
+  .dl.d-a { background: #E7F6EC; } .dl.d-a .lc { color: #0C4E32; }
+  .dl.d-d { background: #FDECEC; } .dl.d-d .lc { color: #8F1D14; }
+  .dl.d-m { background: var(--accent-tint); } .dl.d-m .lc { color: var(--accent); font-weight: 600; }
+  .dl.d-h .lc { color: var(--text-3); }
+
+  .flow { list-style: none; display: grid; gap: 6px; margin: 8px 0 12px; }
+  .flow li { display: flex; gap: 10px; align-items: baseline; padding-left: 0; }
+  .flow li::before { content: none; }
+  .flow .stamp { flex: none; font-size: 11px; padding: 1px 6px; }
+  .flow .ft { font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+  /* 独立验收对照 */
+  .acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 14px; }
+  .acc-card { border: 1px solid var(--line-strong); border-radius: 9px; padding: 14px 16px; min-width: 0; background: var(--canvas); }
+  .acc-card.is-pass { border-color: var(--ok-border); background: var(--ok-wash); }
+  .acc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .acc-label { font-weight: 700; color: var(--text); font-size: 14px; }
+  .acc-card.is-pass .acc-label { color: var(--ok); }
+  .acc-num { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--accent); }
+  .acc-card.is-pass .acc-num { color: var(--ok); }
+  .acc-empty { font-size: 13px; color: var(--text-3); }
+  .acc-checks { margin-top: 8px; display: grid; gap: 5px; }
+  .acc-check { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; padding-top: 4px; border-top: 1px solid rgba(16, 25, 22, 0.08); }
+  .acc-check .ac-name { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; min-width: 0; }
+  details.acc-log { margin-top: 8px; }
+  details.acc-log summary { cursor: pointer; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  details.acc-log .log { margin-top: 6px; max-height: 240px; }
+
+  /* 命令与条款折叠记录 */
+  details.cmd-rec {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    background: var(--canvas);
+  }
+  details.cmd-rec[open] { background: var(--panel); }
+  details.cmd-rec summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    color: var(--text);
+  }
+  details.cmd-rec summary .cmd-id { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); flex: none; }
+  details.cmd-rec summary .cmd-args { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; min-width: 0; }
+  details.cmd-rec .log { margin-top: 10px; }
+  details.cmd-rec .log-err { border-color: var(--bad-border); background: #FDF6F5; }
+
+  /* 表格 */
+  .tablewrap { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+  table.data, .agent-note table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); }
+  .agent-note th, .agent-note td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--accent-border); }
+  .agent-note table { margin: 12px 0; min-width: 520px; }
+  table.data th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: var(--canvas);
+    border-bottom: 1px solid var(--line-strong);
+    padding: 8px 10px;
+  }
+  table.data td { border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+  table.data tr:last-child td { border-bottom: none; }
+
+  .log {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text-2);
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 11px 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 6px 0 10px;
+  }
+  .sha { font-family: var(--font-mono); font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; margin-top: -2px; }
+
+  .doc-foot {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 16px;
+    margin-top: 28px;
+    font-size: 12.5px;
+    color: var(--text-3);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1020px) {
+    .report-shell { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 48px; }
+    .toc { position: static; }
+    .toc-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toc-foot { display: none; }
+    .doc { padding: 26px 22px 36px; }
+  }
+
+  @media (max-width: 680px) {
+    .doc-meta { grid-template-columns: minmax(0, 1fr); }
+    .acc-grid { grid-template-columns: minmax(0, 1fr); }
+    .finding { padding: 16px; }
+    body { font-size: 14.5px; }
+  }
+
+  @media print {
+    @page { margin: 14mm 12mm; }
+    html, body { background: #FFFFFF; font-size: 12px; }
+    .report-shell { display: block; max-width: none; padding: 0; }
+    .toc { display: none !important; }
+    .doc { border: none; border-top: 3px solid var(--accent); border-radius: 0; box-shadow: none; padding: 12px 0 0; }
+    .sec, .finding { break-inside: auto; }
+    .finding .f-head, .f-meta, .code, .patch, .log, .readout, .box, .req-block, .acc-card, details.cmd-rec { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+    details.orig, details.acc-log, details.cmd-rec { display: block; }
+    .cl, .dl { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cl .lc, .dl .lc { min-width: 0; }
+    .code, .patch, .agent-note { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+{% set repo = report.get('repository') or {} if report is mapping else {} %}
+{% set std = report.get('standard') or {} if report is mapping else {} %}
+{% set standard_name = std.name | default('', true) | redact_paths %}
+{% set standard_version = std.version | default('', true) | redact_paths %}
+{% set review_basis = (std.get('requirements') or []) + (std.get('review_requirements') or []) %}
+{% set collab = report.get('collaboration') if report is mapping else none %}
+{% set ind = report.get('independent') if report is mapping else none %}
+
+<div class="report-shell">
+  <aside class="toc" aria-label="报告目录">
+    <a class="toc-brand" href="#doc-top">
+      <svg viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0F4C3A"/>
+        <path d="M16 5.8 24.8 9v6.4c0 5.5-3.7 9.4-8.8 11.2-5.1-1.8-8.8-5.7-8.8-11.2V9L16 5.8Z" stroke="#CFE3DA" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="m12 16.2 2.7 2.7 5.5-5.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>
+        <span class="toc-brand-name">ClauseGuard</span>
+        <span class="toc-brand-sub">独立证据审计报告</span>
+      </span>
+    </a>
+    <nav class="toc-nav">
+      {% if report.summary %}<a href="#sec-summary">结果概要</a>{% endif %}
+      {% if review_basis %}<a href="#audit-basis">审查依据</a>{% endif %}
+      {% if report.get('legal_assessment') %}<a href="#legal-context">法规适用场景</a>{% endif %}
+      {% if report.get('evidence_needed') %}<a href="#sec-evidence-needed">待补证事项</a>{% endif %}
+      {% if report.findings %}<a href="#sec-findings">发现明细（{{ report.findings | length }}）</a>{% endif %}
+      {% if report.changes is defined and report.changes is not none %}<a href="#sec-changes">源码变更</a>{% endif %}
+      {% if ind %}<a href="#sec-independent">独立验收</a>{% endif %}
+      {% if std.review_requirements %}<a href="#sec-clauses">用户条款复核</a>{% endif %}
+      {% if collab %}<a href="#sec-collab">四角色协作分工</a>{% endif %}
+      {% if report.verification %}<a href="#sec-verification">{{ '验证记录' if report.schema_version == '2.0' else '整体验证' }}</a>{% endif %}
+      {% if report.scope %}<a href="#sec-scope">审查范围</a>{% endif %}
+      {% if report.agent and report.agent.summary %}<a href="#sec-agent-summary">执行说明</a>{% endif %}
+      {% if report.timeline %}<a href="#sec-timeline">附：执行轨迹</a>{% endif %}
+      {% if report.commands %}<a href="#sec-commands">附：命令记录</a>{% endif %}
+    </nav>
+    <p class="toc-foot">模型叙述与宿主独立验收分列保存。本文件自包含所有样式，支持离线阅读与打印归档。</p>
+  </aside>
+
+  <article class="doc" id="doc-top">
+    {# ── 眉头 ──────────────────────────────────────── #}
+    <header class="doc-head">
+      <div class="doc-head-top">
+        <h1>{{ report.title | default('代码合规审查报告', true) | redact_paths }}</h1>
+      </div>
+
+      {% set outcome_cls = {'verified': 'st-outcome-ok', 'reviewed': 'st-outcome-ok', 'no_findings': '', 'needs_review': 'st-outcome-warn', 'failed': 'st-outcome-bad'} %}
+      <div class="doc-badges">
+        {% if report.outcome %}
+        <span class="stamp {{ outcome_cls.get(report.outcome, '') }}">{{ '技术检查' if report.get('legal_assessment') else '结论' }} · {{ {'reviewed': '源码复核通过', 'verified': '已验证', 'no_findings': '无发现', 'needs_review': '需人工复核', 'failed': '运行失败'}.get(report.outcome, report.outcome) }}</span>
+        {% endif %}
+        {% if report.agent and report.agent.mode %}
+        <span class="stamp st-neutral">{{ {'live': '实时模型决策', 'deterministic': '确定性工具链', 'replay': '回放 · 已保存的真实运行'}.get(report.agent.mode, report.agent.mode) }}</span>
+        {% endif %}
+        {% if report.case_id %}
+        <span class="stamp st-neutral">案例 · {{ report.case_id }}</span>
+        {% endif %}
+        {% if report.agent and report.agent.model %}
+        <span class="stamp st-neutral">{{ report.agent.model }}</span>
+        {% endif %}
+        {% if collab and collab.roles %}
+        <span class="stamp">多智能体协作 · {{ collab.roles | length }} 角色</span>
+        {% elif report.agent and report.agent.architecture == 'multi-agent' and report.agent.agents_count %}
+        <span class="stamp">多智能体协作 · {{ report.agent.agents_count }} 角色</span>
+        {% endif %}
+      </div>
+
+      {% set repo_href = repo.url | safe_url %}
+      {% set std_href = std.source_url | safe_url %}
+      <dl class="doc-meta">
+        <div><dt>生成时间</dt><dd class="mono">{{ report.get('generated_at') or '未提供' }}</dd></div>
+        <div><dt>审查仓库</dt><dd>
+          {%- if repo_href -%}
+            <a href="{{ repo_href }}" rel="noopener noreferrer">{{ repo.name | default(repo_href, true) | redact_paths }}</a>
+          {%- elif repo.name %}{{ repo.name | redact_paths }}
+          {%- else %}未提供{%- endif -%}
+          {%- if repo.license %}（{{ repo.license }}）{% endif %}
+        </dd></div>
+        <div><dt>代码提交</dt><dd class="mono">{{ repo.git_commit | default(repo.commit, true) | default('未提供', true) }}</dd></div>
+        <div><dt>源码来源</dt><dd>
+          {%- if repo.provenance -%}
+            {%- if repo.provenance.kind == 'git_checkout' %}Git 检出 · commit 已核验
+            {%- elif repo.provenance.kind == 'vendored_snapshot' %}内置快照 · SHA-256 清单核验
+            {%- else %}{{ repo.provenance.kind }}{%- endif -%}
+          {%- else -%}未提供{%- endif -%}
+        </dd></div>
+        <div><dt>审查文件</dt><dd>{{ repo.files_reviewed | default('未提供', true) }}</dd></div>
+        <div><dt>参考标准</dt><dd>
+          {{ standard_name }} {{ standard_version }}
+          {%- if std_href %} · <a href="{{ std_href }}" rel="noopener noreferrer">官方出处</a>{% endif %}
+        </dd></div>
+        <div><dt>标准版本</dt><dd class="mono">{{ std.source_commit | default('未提供', true) }}</dd></div>
+        <div><dt>执行引擎</dt><dd>
+          {%- if report.agent -%}
+            {%- if report.agent.framework -%}
+              {{ report.agent.framework }}{% if report.agent.framework_version %} {{ report.agent.framework_version }}{% endif %}
+            {%- else -%}未提供{%- endif -%}
+            {%- if report.agent.tools_called %} · 工具调用 {{ report.agent.tools_called }} 次{% endif %}
+            {%- if report.agent.completed is defined and report.agent.completed is not none %}
+              · 智能体{{ '已正常结束' if report.agent.completed else '未正常结束' }}
+            {%- endif -%}
+          {%- else -%}未提供{%- endif -%}
+        </dd></div>
+      </dl>
+    </header>
+
+    {# ── 失败提示（仅运行失败时） ───────────────────── #}
+    {% if report.outcome == 'failed' %}
+    <div class="box fail-box">
+      {% if report.agent and report.agent.completed %}
+      <span class="box-t">本次验证未通过</span>
+      智能体已结束，最终验证或完整性检查未通过。请结合实际命令输出与检查结果复核修改。
+      {% else %}
+      <span class="box-t">本次运行未完成</span>
+      智能体执行中断，以下为已采集的部分结果；已发生的工具调用与命令输出保持原样。
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── 结果概要 ──────────────────────────────────── #}
+    {% if report.summary %}
+    <section class="sec" id="sec-summary">
+      <h2>结果概要</h2>
+      <dl class="readout">
+        <div><dt>发现</dt><dd>{{ report.summary.findings | default(0) }}</dd></div>
+        {% if report.summary.addressed is defined %}<div><dt>已复核处理</dt><dd>{{ report.summary.addressed }}</dd></div>{% endif %}
+        {% if report.changes is defined %}<div><dt>变更文件</dt><dd>{{ report.changes | length }}</dd></div>{% else %}<div><dt>原记录修复数</dt><dd>{{ report.summary.patched | default(0) }}</dd></div>{% endif %}
+        {% if report.input_profile == "source-review" %}
+        <div><dt>独立源码审查</dt><dd>{{ {"approve":"通过","pending":"未完成","request_changes":"待整改","insufficient_evidence":"证据不足"}.get(report.get("collaboration", {}).get("review_status", "pending"), "未完成") }}</dd></div>
+        {% else %}
+        <div><dt>自动验证通过</dt><dd>{{ report.summary.verified | default(0) }}</dd></div>
+        <div><dt>发现待人工复核</dt><dd>{{ report.summary.manual_review | default(0) }}</dd></div>
+        {% endif %}
+        <div><dt>条款待人工处理</dt><dd>{{ report.summary.clauses_pending | default(0) }}</dd></div>
+        <div><dt>已处理条款</dt><dd>{{ (std.review_requirements | default([]) | length) - (report.summary.clauses_pending | default(0)) }}</dd></div>
+      </dl>
+      {% if report.outcome == 'no_findings' %}
+      <div class="box">
+        <span class="box-t">未发现违反所选条款的实现</span>
+        该结论覆盖本次检查的条款与范围。实际检查过程见附：自主执行轨迹。
+      </div>
+      {% endif %}
+      {% if report.verification %}
+      <p>{{ '独立验收' if report.schema_version == '2.0' else '整体验证' }}：
+        {%- if report.verification.status == 'passed' %}<span class="tchip t-ok">通过</span>
+        {%- elif report.verification.status == 'failed' %}<span class="tchip t-bad">未通过</span>
+        {%- elif report.verification.status == 'not_run' %}<span class="tchip t-off">未执行</span>
+        {%- else %}<span class="tchip t-off">{{ report.verification.status }}</span>
+        {%- endif %}
+        {% if report.verification.status != 'not_run' and report.verification.checks_total is defined and report.verification.checks_total %}
+          · 检查 {{ report.verification.checks_passed | default('—', true) }}/{{ report.verification.checks_total }} 通过
+        {% endif %}
+      </p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 审查依据 ──────────────────────────────────── #}
+    {% if review_basis %}
+    <section class="sec" id="audit-basis">
+      <h2>审查依据</h2>
+      <p class="note">{{ standard_name }} {{ standard_version }}{% if std.license %} · {{ std.license }}{% endif %}</p>
+      {% for req in review_basis %}
+      {% set req_href = req.source_url | safe_url %}
+      <div class="req-block" id="requirement-{{ req.id }}">
+        <div class="req-head">
+          <span class="req-id">{{ req.id | default('—', true) }}</span>
+          <span class="req-title">{{ req.title | default('（条款名称未提供）', true) | redact_paths }}</span>
+        </div>
+        {% if req.summary_zh %}<p class="req-sum">{{ req.summary_zh | redact_paths }}</p>{% endif %}
+        {% if req.text %}
+        <details class="orig">
+          <summary>展开完整条款原文{% if req.source_text_status == 'verified_official_source' %}（已对照官方来源核验）{% endif %}</summary>
+          <p lang="en">{{ req.text | redact_paths }}</p>
+        </details>
+        {% elif req.source_text_status %}
+        <p class="req-src"><span class="tchip t-off">{{ req.source_text_status }}</span></p>
+        {% endif %}
+        {% if req_href %}<p class="req-src"><a href="{{ req_href }}" rel="noopener noreferrer">条款原文出处</a> · 中文摘要为解释性改写</p>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if report.get('legal_assessment') %}
+    {% set legal = report.legal_assessment.context %}
+    {% set legal_href = legal.source_url | safe_url %}
+    <section class="sec" id="legal-context">
+      <h2>法规适用场景</h2>
+      <div class="req-block">
+        <p><strong>{{ legal.name }} · {{ legal.article_id }}</strong> · {{ legal.version }}</p>
+        <p>{{ legal.scenario | redact_paths }}</p>
+        <details class="orig"><summary>展开法条原文</summary><p>{{ legal.text | redact_paths }}</p></details>
+        {% if legal_href %}
+        <p class="req-src"><a href="{{ legal_href }}" rel="noopener noreferrer">官方法条存档</a></p>
+        {% endif %}
+        <p style="margin-top:8px;"><strong>法律适用待确认。</strong>{{ report.legal_assessment.conclusion | redact_paths }}</p>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if report.get('evidence_needed') %}
+    <section class="sec" id="sec-evidence-needed">
+      <h2>需要补充的证据</h2>
+      {% for item in report.evidence_needed %}
+      {% set item_href = item.source_url | safe_url %}
+      <div class="box">
+        <h3>{{ item.title | redact_paths }}</h3>
+        <p>{{ item.reason | redact_paths }}</p>
+        {% if item.text %}<details class="orig"><summary>查看提供的原文摘录</summary><p>{{ item.text | redact_paths }}</p></details>{% endif %}
+        {% if item_href %}<p class="req-src"><a href="{{ item_href }}" rel="noopener noreferrer">来源记录</a></p>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ── 发现明细 ──────────────────────────────────── #}
+    {% if report.findings %}
+    <section class="sec" id="sec-findings">
+      <h2>发现明细</h2>
+      {% for f in report.findings %}
+      {% set ls = f.line_start if (f.line_start is defined and f.line_start is not none) else 1 %}
+      {% set f_src_href = f.source_url | safe_url %}
+      <article class="finding" id="finding-{{ f.id }}">
+        <div class="f-head">
+          <span class="stamp">{{ f.id | default('—', true) }}</span>
+          {%- if f.severity %}<span class="tchip {{ {'high': 't-bad', 'medium': 't-warn', 'low': 't-off'}.get(f.severity, 't-off') }}">严重度 · {{ {'high': '高', 'medium': '中', 'low': '低'}.get(f.severity, f.severity) }}</span>{% endif %}
+          {%- if f.status %}<span class="tchip {{ {'detected': 't-bad', 'needs_review': 't-warn', 'patched': 't-ink', 'verified': 't-ok'}.get(f.status, 't-off') }}">{{ {'detected': '已检出', 'patched': '已修复', 'verified': '已验证', 'needs_review': '需人工复核'}.get(f.status, f.status) }}</span>{% endif %}
+          {%- if f.cwe %}<span class="tchip t-off mono">{{ f.cwe }}</span>{% endif %}
+        </div>
+        <h3 class="f-title">{{ f.title | default('（标题未提供）', true) | redact_paths }}</h3>
+
+        <dl class="f-meta">
+          {% set basis = review_basis | selectattr('id', 'equalto', f.requirement_id) | first %}
+          <div><dt>审查依据</dt><dd>{% if basis %}<a href="#requirement-{{ basis.id }}">{{ standard_name }} {{ standard_version }} · {{ basis.id }} {{ basis.title | default('', true) | redact_paths }}</a>{% if basis.summary_zh %}<span class="f-basis">{{ basis.summary_zh | redact_paths }}</span>{% endif %}{% else %}<span class="mono">{{ f.requirement_id | default('—', true) }}</span>{% endif %}</dd></div>
+          <div><dt>源码文件</dt><dd class="mono">{{ f.file | default('—', true) | redact_paths }}</dd></div>
+          {% if f.line_start is defined and f.line_start is not none %}
+          <div><dt>代码位置</dt><dd class="mono">{{ f.line_start }}{% if f.line_end is defined and f.line_end is not none and f.line_end != f.line_start %}–{{ f.line_end }}{% endif %} 行{% if f.function %} · 函数 {{ f.function }}(){% endif %}</dd></div>
+          {% elif f.function %}
+          <div><dt>函数位置</dt><dd class="mono">{{ f.function }}()</dd></div>
+          {% endif %}
+          {% if f_src_href %}
+          <div><dt>上游源码</dt><dd><a href="{{ f_src_href }}" rel="noopener noreferrer">查看固定版本源码</a></dd></div>
+          {% elif f.evidence and f.evidence.snippet %}
+          <div><dt>输入源码</dt><dd><a href="#source-{{ f.id }}">查看原始源码片段</a></dd></div>
+          {% endif %}
+        </dl>
+
+        {% if f.evidence %}
+        <h4>源码证据</h4>
+        {% if f.evidence.snippet %}
+        <div class="code" id="source-{{ f.id }}">
+          {% for ln in f.evidence.snippet.split('\n') %}
+          <div class="cl"><span class="ln">{{ ls + loop.index0 }}</span><span class="lc">{{ ln | redact_paths }}</span></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if f.evidence.source_sha256 %}<p class="sha">基线文件 SHA-256：{{ f.evidence.source_sha256 }}</p>{% endif %}
+        {% if f.evidence.flow %}
+        <ol class="flow">
+          {% for step in f.evidence.flow %}
+          <li><span class="stamp">E{{ loop.index }}</span><span class="ft">{{ step | redact_paths }}</span></li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        {% if f.evidence.explanation %}<p>{{ f.evidence.explanation | redact_paths }}</p>{% endif %}
+        {% if f.agent_assessment %}
+        <div class="box agent-note"><span class="box-t">智能体评估</span>{{ f.agent_assessment | redact_paths | safe_markdown }}</div>
+        {% endif %}
+        {% endif %}
+
+        {% if f.remediation %}
+        <h4>修复方案与处置</h4>
+        {% if f.remediation.disposition %}
+        {% set disposition = f.remediation.disposition %}
+        <p><strong>修复角色处置记录：{{ {"addressed":"已处理", "retained":"保留", "needs_decision":"需维护者决策"}.get(disposition.status, disposition.status) }}</strong> · {{ disposition.reason | redact_paths }}{% if not disposition.current %} · 关联文件已变化，需更新处置{% endif %}</p>
+        {% endif %}
+        {% if f.remediation.summary %}<p>{{ f.remediation.summary | redact_paths }}</p>{% endif %}
+        {% if f.remediation.rationale %}<p class="note">{{ f.remediation.rationale | redact_paths }}</p>{% endif %}
+        {% if f.remediation.patch and (not f.remediation.disposition or f.remediation.applied) %}
+        <div class="patch">
+          {% for ln in f.remediation.patch.split('\n') %}
+          <div class="dl {% if ln.startswith('+++') or ln.startswith('---') or ln.startswith('diff ') or ln.startswith('index ') %}d-h{% elif ln.startswith('@@') %}d-m{% elif ln.startswith('+') %}d-a{% elif ln.startswith('-') %}d-d{% endif %}"><span class="lc">{{ ln | redact_paths }}</span></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if f.remediation.recipe or f.remediation.patched_sha256 %}
+        <p class="sha">{% if f.remediation.recipe %}修复配方 {{ f.remediation.recipe }}{% endif %}{% if f.remediation.patched_sha256 %}{% if f.remediation.recipe %} · {% endif %}修复后 SHA-256：{{ f.remediation.patched_sha256 }}{% endif %}</p>
+        {% endif %}
+        {% if f.remediation.changed_files %}
+        <ul>{% for p in f.remediation.changed_files %}<li class="mono">{{ p | redact_paths }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if f.remediation.limitations %}
+        <h4>方案局限</h4>
+        <ul>{% for item in f.remediation.limitations %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+
+        {% if f.tests %}
+        <h4>验证对照</h4>
+        <div class="tablewrap">
+          <table class="data">
+            <thead><tr><th>检查项</th><th>类型</th><th>修复前</th><th>修复后</th></tr></thead>
+            <tbody>
+            {% for t in f.tests %}
+            <tr>
+              <td class="mono">{{ t.name | default('（未命名）', true) | redact_paths }}</td>
+              <td>{{ {'security': '安全', 'regression': '回归'}.get(t.kind, t.kind | default('—', true)) }}</td>
+              <td>{% if t.before == 'pass' %}<span class="tchip t-ok">通过</span>{% elif t.before == 'fail' %}<span class="tchip t-bad">未通过</span>{% elif t.before == 'not_run' %}<span class="tchip t-off">未执行</span>{% elif t.before %}<span class="tchip t-off">{{ t.before }}</span>{% else %}<span class="tchip t-off">—</span>{% endif %}</td>
+              <td>{% if t.after == 'pass' %}<span class="tchip t-ok">通过</span>{% elif t.after == 'fail' %}<span class="tchip t-bad">未通过</span>{% elif t.after == 'not_run' %}<span class="tchip t-off">未执行</span>{% elif t.after %}<span class="tchip t-off">{{ t.after }}</span>{% else %}<span class="tchip t-off">—</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% for t in f.tests %}{% if t.details %}
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T{{ loop.index }}</span> {{ t.details | redact_paths }}</p>
+        {% endif %}{% endfor %}
+        {% endif %}
+
+        {% if f.limitations %}
+        <h4>本项局限</h4>
+        <ul>{% for item in f.limitations %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ── 源码变更（2.0） ───────────────────────────── #}
+    {% if report.changes is defined and report.changes is not none %}
+    <section class="sec" id="sec-changes">
+      <h2>源码变更</h2>
+      {% if report.changes %}
+      {% for ch in report.changes %}
+      <h3 class="sub mono">{{ ch.file | default('（文件名未提供）', true) | redact_paths }}</h3>
+      {% if ch.patch %}
+      <div class="patch">
+        {% for ln in ch.patch.split('\n') %}
+        <div class="dl {% if ln.startswith('+++') or ln.startswith('---') or ln.startswith('diff ') or ln.startswith('index ') %}d-h{% elif ln.startswith('@@') %}d-m{% elif ln.startswith('+') %}d-a{% elif ln.startswith('-') %}d-d{% endif %}"><span class="lc">{{ ln | redact_paths }}</span></div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="note">未提供补丁内容。</p>
+      {% endif %}
+      {% endfor %}
+      {% else %}
+      <p class="note">本次运行无源码变更。</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 独立验收（修复前后对照） ───────────────────── #}
+    {% if ind %}
+    <section class="sec" id="sec-independent">
+      <h2>独立验收</h2>
+      {% if report.input_profile == 'source-review' %}<p class="note">本轮按条款原文与源码独立复核。自动条款检查未执行；项目测试仅在明确配置后运行。源码复核结论见独立审查意见。</p>{% else %}<p class="note">修复前后的独立验收由宿主执行，结论与实际检查记录如下。</p>{% endif %}
+      <div class="acc-grid">
+        {% for side_key, side_label in [('before', '修复前'), ('after', '修复后')] %}
+        {% set side = ind.get(side_key) %}
+        {% set command = side.get('command', side) if side else {} %}
+        <div class="acc-card{% if side and side.get('status') == 'passed' and side.get('checks_total') and side.get('checks_passed') == side.get('checks_total') and command.get('returncode') == 0 %} is-pass{% endif %}">
+          <div class="acc-head">
+            <span class="acc-label">{{ side_label }}</span>
+            {% if command.get('returncode') is not none %}
+            <span class="tchip {{ 't-ink' if command.get('returncode') == 0 else 't-bad' }}">返回码 {{ command.returncode }}</span>
+            {% endif %}
+          </div>
+          {% if side and side.get('status') != 'not_run' %}
+          <p class="acc-num">{{ side.get('checks_passed') if side.get('checks_passed') is not none else '—' }}/{{ side.get('checks_total') if side.get('checks_total') is not none else '—' }}</p>
+          {% if side.get('checks') %}
+          <div class="acc-checks">
+            {% for ck in side.get('checks') %}
+            <div class="acc-check">
+              <span class="ac-name">{{ (ck.name if ck is mapping and ck.name else (ck.id if ck is mapping and ck.id else ck)) | redact_paths }}</span>
+              {% set ck_ok = ck is mapping and (ck.passed is true or ck.status == 'pass') %}
+              {% set ck_bad = ck is mapping and (ck.passed is false or ck.status == 'fail') %}
+              {% if ck_ok %}<span class="tchip t-ok">通过</span>
+              {% elif ck_bad %}<span class="tchip t-bad">未通过</span>
+              {% else %}<span class="tchip t-off">{{ ck.status if ck is mapping and ck.status else '—' }}</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if command.get('stdout') or command.get('stderr') %}
+          <details class="acc-log">
+            <summary>查看验收输出</summary>
+            {% if command.get('stdout') %}<pre class="log">{{ command.stdout | redact_paths }}</pre>{% endif %}
+            {% if command.get('stderr') %}<pre class="log log-err">{{ command.stderr | redact_paths }}</pre>{% endif %}
+          </details>
+          {% endif %}
+          {% else %}
+          <p class="acc-empty">未执行</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if report.verification and report.verification.original_tests_unchanged is defined and report.verification.original_tests_unchanged is not none %}
+      <p>原有用例保护：{% if report.verification.original_tests_unchanged %}<span class="tchip t-ok">未被修改</span>{% else %}<span class="tchip t-bad">被修改</span>{% endif %}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 用户条款源码复核 ──────────────────────────── #}
+    {% if std.review_requirements %}
+    <section class="sec" id="sec-clauses">
+      <h2>用户条款源码复核</h2>
+      {% for requirement in std.review_requirements %}
+      {% set item = report.clause_assessments | default([]) | selectattr("requirement_id", "equalto", requirement.id) | first %}
+      <details class="cmd-rec">
+        <summary><span class="cmd-id">{{ requirement.id }}</span><span>{{ requirement.title | redact_paths }}</span></summary>
+        <pre class="log">{{ requirement.text | redact_paths }}</pre>
+        {% if report.human_decisions and report.human_decisions.decisions[requirement.id] %}
+        {% set decision = report.human_decisions.decisions[requirement.id] %}
+        <div class="box agent-note"><span class="box-t">人工处理记录</span>人工处理：{{ {"needs_evidence":"待补证","request_changes":"待整改","accept_observation":"已认可观察","accept_remediation":"已认可整改","not_applicable":"不适用"}.get(decision.decision, decision.decision) }} · {{ decision.reason | redact_paths }} · {{ decision.reviewed_at }}</div>
+        {% endif %}
+        {% if item %}
+        <p>{{ item.summary | redact_paths }}</p>
+        {% for source in item.sources %}
+        <p class="mono" style="font-size:12px;color:var(--accent);margin-top:8px;">{{ source.file | redact_paths }}:{{ source.line_start }}–{{ source.line_end }}</p>
+        <pre class="log">{{ source.snippet | redact_paths }}</pre>
+        {% endfor %}
+        {% for missing in item.missing_evidence %}
+        <p class="note">待补资料：{{ missing | redact_paths }}</p>
+        {% endfor %}
+        {% else %}
+        <p class="note">本次尚未形成该条款的完整源码审查意见。</p>
+        {% endif %}
+      </details>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ── 协作分工（多智能体） ──────────────────────── #}
+    {% if collab %}
+    {% set role_zh = {'inspector': '检查员', 'repairer': '修复员', 'reviewer': '审查员', 'reporter': '报告员', 'host': '宿主'} %}
+    {% set review_status_zh = {'pending': '待提交', 'approve': '审查通过', 'request_changes': '打回修改', 'insufficient_evidence': '证据不足'} %}
+    {% set decision_zh = {'approve': '批准', 'request_changes': '打回修改', 'insufficient_evidence': '证据不足'} %}
+    {% macro role_name(rid) -%}
+      {%- if rid -%}
+        {%- set m = collab.get('roles', []) | selectattr('id', 'equalto', rid) | map(attribute='label') | list -%}
+        {{- (m | first) if m else role_zh.get(rid, rid) -}}
+      {%- else -%}—{%- endif -%}
+    {%- endmacro %}
+    <section class="sec" id="sec-collab">
+      <h2>四角色协作分工</h2>
+      <p class="note">协作策略 {{ collab.get('strategy') | default('—', true) }}，共 {{ collab.get('roles', []) | length }} 个独立模型角色顺序接力；审查与报告角色独立读取交接证据。宿主负责真实验收，模型说明不能覆盖宿主验收结果。</p>
+
+      {% if collab.get('roles') %}
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>角色</th><th>说明</th><th>权限工具</th></tr></thead>
+          <tbody>
+          {% for r in collab.get('roles') %}
+          <tr>
+            <td><strong>{{ r.label | default(role_zh.get(r.id, r.id), true) }}</strong><span class="mono">（{{ r.id | default('—', true) }}）</span></td>
+            <td>{{ r.description | default('—', true) | redact_paths }}</td>
+            <td class="mono">{{ r.permissions | join('、') if r.permissions else '—' }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if collab.get('runs') %}
+      <h3 class="sub">阶段执行记录</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>角色</th><th>次序</th><th>状态</th><th>工具调用</th><th>起止时间</th><th>阶段总结</th></tr></thead>
+          <tbody>
+          {% for run in collab.get('runs') %}
+          <tr>
+            <td><strong>{{ role_name(run.role) }}</strong></td>
+            <td class="mono">第 {{ run.attempt | default(1, true) }} 次</td>
+            <td>{% if run.status == 'running' %}<span class="tchip t-off">进行中</span>{% elif run.status == 'failed' %}<span class="tchip t-bad">已失败</span>{% else %}<span class="tchip t-ink">已完成</span>{% endif %}</td>
+            <td class="mono">{{ run.tools_called | default('—') }}</td>
+            <td class="mono" style="white-space:nowrap">{{ run.started_at | default('—', true) }}<br>{{ run.ended_at | default('未结束', true) }}</td>
+            <td>{% if run.summary %}{{ run.summary | redact_paths }}{% if run.error %}<span class="note"> — 错误：{{ run.error | redact_paths }}</span>{% endif %}{% elif run.role == 'reporter' and collab.get('narrative') %}产出见下方报告叙述{% elif run.error %}<span class="note">错误：{{ run.error | redact_paths }}</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if collab.get('handoffs') %}
+      <h3 class="sub">阶段交接记录</h3>
+      <ul>
+        {% for h in collab.get('handoffs') %}
+        <li><span class="mono">{{ h.time | default('—', true) }}</span> · {{ role_name(h.from) }} → {{ role_name(h.to) }}{% if h.reason %}：{{ h.reason | redact_paths }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if collab.get('reviews') or collab.get('review_status') %}
+      <h3 class="sub">独立审查结论</h3>
+      <p>
+        当前状态：{% set rs = collab.get('review_status') %}
+        {%- if rs == 'approve' %}<span class="tchip t-ok">审查通过</span>
+        {%- elif rs == 'request_changes' or rs == 'insufficient_evidence' %}<span class="tchip t-warn">{{ review_status_zh.get(rs, rs) }}</span>
+        {%- elif rs %}<span class="tchip t-off">{{ review_status_zh.get(rs, rs) }}</span>
+        {%- else %}—{% endif %}
+        （由独立审查角色作出，与宿主独立验收相互隔离）。
+      </p>
+      {% for rv in collab.get('reviews', []) %}
+      <div class="box">
+        <span class="box-t">第 {{ rv.attempt | default(1, true) }} 次审查</span>
+        {% if rv.decision == 'approve' %}<span class="tchip t-ok">批准</span>{% elif rv.decision %}<span class="tchip t-warn">{{ decision_zh.get(rv.decision, rv.decision) }}</span>{% endif %}
+        {% if rv.summary %}<p style="margin-top:8px;">{{ rv.summary | redact_paths }}</p>{% endif %}
+        {% if rv.issues %}
+        <ul>
+          {% for it in rv.issues %}
+          <li><span class="mono">{{ it.finding_id | default('—', true) }}</span> {{ it.detail | default('', true) | redact_paths }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% set nr = collab.get('narrative') %}
+      {% if nr %}
+      <h3 class="sub">报告角色叙述</h3>
+      <p class="note">报告角色整理、面向审阅者；事实性验收数据以宿主独立验收为准。</p>
+      {% if nr.summary %}<p>{{ nr.summary | redact_paths }}</p>{% endif %}
+      {% if nr.scope %}<div class="box"><span class="box-t">覆盖范围</span>{{ nr.scope | redact_paths }}</div>{% endif %}
+      {% if nr.findings %}
+      <ul>
+        {% for nf in nr.findings %}
+        {% set fid = nf.finding_id | default('', true) %}
+        <li><span class="mono">{{ fid or '—' }}</span> {{ nf.explanation | default('', true) | redact_paths }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if nr.limitations %}
+      <div class="box"><span class="box-t">本轮局限</span>
+        <ul>{% for x in nr.limitations %}<li>{{ x | redact_paths }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 验证记录 ──────────────────────────────────── #}
+    {% if report.verification %}
+    <section class="sec" id="sec-verification">
+      <h2>{{ '验证记录' if report.schema_version == '2.0' else '整体验证' }}</h2>
+      <p>{{ '独立验收' if report.schema_version == '2.0' else '状态' }}：
+        {%- if report.verification.status == 'passed' %}<span class="tchip t-ok">通过</span>
+        {%- elif report.verification.status == 'failed' %}<span class="tchip t-bad">未通过</span>
+        {%- elif report.verification.status == 'not_run' %}<span class="tchip t-off">未执行</span>
+        {%- else %}<span class="tchip t-off">{{ report.verification.status }}</span>
+        {%- endif %}
+        {% if report.verification.status != 'not_run' and report.verification.checks_total is defined and report.verification.checks_total %}
+          · 检查 {{ report.verification.checks_passed | default('—', true) }}/{{ report.verification.checks_total }} 通过
+        {% endif %}
+      </p>
+      {% set reg = report.verification.final_regression %}
+      {% if report.get("clause_coverage") %}
+      <h3 class="sub">条款覆盖与待补证据</h3>
+      {% for row in report.clause_coverage %}
+      <div class="box"><strong>{{ row.title }} · {{ row.status }}</strong>
+        {% if row.sources %}<p>核对位置：{% for ref in row.sources %}{{ ref.file }}:{{ ref.line }}{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
+        {% if row.unresolved %}<p>待处理：{{ row.unresolved | join("、") }}</p>{% endif %}
+        {% if row.without_reproduction %}<p>没有复现依据：{{ row.without_reproduction | join("、") }}</p>{% endif %}
+        {% for gap in row.missing %}<p>需补证：{{ gap | redact_paths }}</p>{% endfor %}
+        {% if row.tests %}<p>关联文件中的新增测试：{{ row.reproduced }}/{{ row.tests }} 项原版失败、修复版通过。</p>{% endif %}
+      </div>
+      {% endfor %}
+      {% endif %}
+      {% if reg and reg.get("paired") %}
+      {% set pair = reg.paired %}
+      <h3 class="sub">同一组新增测试 · 原版 {{ pair.before_passed }}/{{ pair.total }}，修复版 {{ pair.after_passed }}/{{ pair.total }}</h3>
+      <p>有 {{ pair.reproduced }} 项在原版复现问题，修复后通过。</p>
+      {% for test in pair.tests %}<div class="box"><span class="mono">{{ test.file }} · {{ test.name | redact_paths }}</span> · {{ "通过" if test.before == "pass" else "失败" }} → {{ "通过" if test.after == "pass" else "失败" }}</div>{% endfor %}
+      {% endif %}
+      {% if reg %}
+      <div class="box">
+        <span class="box-t">快照内回归（宿主执行）</span>
+        {% if reg.status == 'passed' %}<span class="tchip t-ok">通过</span>
+        {% elif reg.status in ['failed', 'error'] %}<span class="tchip t-bad">未通过</span>
+        {% else %}<span class="tchip t-off">未执行</span>{% endif %}
+        {% if reg.stale %}<p>工作区已变化，之前的回归结果不适用于当前版本。</p>{% endif %}
+        {% if reg.command %}
+        <details class="cmd-rec" style="margin-top:10px;"><summary>查看快照内回归命令与输出 · 返回码 {{ reg.command.returncode }}</summary>
+          <p class="mono" style="margin-top:8px;">{{ reg.command.arguments | join(' ') | redact_paths }}</p>
+          {% if reg.command.stdout %}<pre class="log">{{ reg.command.stdout | redact_paths }}</pre>{% endif %}
+          {% if reg.command.stderr %}<pre class="log log-err">{{ reg.command.stderr | redact_paths }}</pre>{% endif %}
+        </details>
+        {% endif %}
+        {% if reg.project_command %}
+        <details class="cmd-rec" style="margin-top:10px;"><summary>查看项目原有测试 · 返回码 {{ reg.project_command.returncode }}</summary>
+          <p class="mono" style="margin-top:8px;">{{ reg.project_command.runtime }} {{ reg.project_command.arguments | join(' ') | redact_paths }}</p>
+          {% if reg.project_command.stdout %}<pre class="log">{{ reg.project_command.stdout | redact_paths }}</pre>{% endif %}
+          {% if reg.project_command.stderr %}<pre class="log log-err">{{ reg.project_command.stderr | redact_paths }}</pre>{% endif %}
+        </details>
+        {% endif %}
+        {% if reg.error %}<pre class="log log-err">{{ reg.error | redact_paths }}</pre>{% endif %}
+      </div>
+      {% endif %}
+      {% if report.verification.boundary %}<div class="box"><span class="box-t">验证边界</span>{{ report.verification.boundary | redact_paths }}</div>{% endif %}
+      {% if report.verification.log %}<pre class="log">{{ report.verification.log | redact_paths }}</pre>{% endif %}
+      {% if report.verification.limitations %}
+      <h3 class="sub">局限</h3>
+      <ul>{% for item in report.verification.limitations %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 审查范围 ──────────────────────────────────── #}
+    {% if report.scope %}
+    <section class="sec" id="sec-scope">
+      <h2>审查范围</h2>
+      {% if report.scope.description %}<p>{{ report.scope.description | redact_paths }}</p>{% endif %}
+      {% if repo.teaching_project %}
+      <p class="note">该仓库为教学演示项目；本报告结论仅适用于该演示场景。</p>
+      {% endif %}
+      {% if report.scope.included %}
+      <h3 class="sub">纳入范围</h3>
+      <ul>{% for item in report.scope.included %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if report.scope.excluded %}
+      <h3 class="sub">未纳入范围</h3>
+      <ul>{% for item in report.scope.excluded %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if report.scope.verification_boundary %}
+      <div class="box"><span class="box-t">验证边界</span>{{ report.scope.verification_boundary | redact_paths }}</div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── 执行说明 ──────────────────────────────────── #}
+    {% if report.agent and report.agent.summary %}
+    <section class="sec" id="sec-agent-summary">
+      <h2>执行说明</h2>
+      <div class="box agent-note">
+        <span class="box-t">智能体说明</span>
+        {{ report.agent.summary | redact_paths | safe_markdown }}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ── 局限与说明 ────────────────────────────────── #}
+    {% if report.limitations %}
+    <section class="sec">
+      <h2>局限与说明</h2>
+      <ul>{% for item in report.limitations %}<li>{{ item | redact_paths }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    {# ── 附：自主执行轨迹 ──────────────────────────── #}
+    {% if report.timeline %}
+    <section class="sec appendix" id="sec-timeline">
+      <h2>附：自主执行轨迹</h2>
+      <p class="note">按真实发生顺序记录；工具调用的开始与结束合并为一行。命令失败后智能体可能自行修正并重试，全部记录保留。</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>编号</th><th>时间</th><th>阶段</th><th>工具</th><th>记录</th><th>状态</th></tr></thead>
+          <tbody>
+          {% set ns = namespace(seq=0) %}
+          {% set role_zh_tl = {'inspector': '检查员', 'repairer': '修复员', 'reviewer': '审查员', 'reporter': '报告员', 'host': '宿主'} %}
+          {% for ev in report.timeline %}
+          {% if ev.tool %}{% set ns.seq = ns.seq + 1 %}{% endif %}
+          <tr>
+            <td class="mono">{% if ev.tool %}C{{ '%02d' | format(ns.seq) }}{% else %}·{% endif %}</td>
+            <td class="mono" style="white-space:nowrap">{{ ev.time | default('', true) }}</td>
+            <td class="mono">{{ ev.phase | default('', true) }}{% if ev.actor %} · {{ role_zh_tl.get(ev.actor, ev.actor) }}{% endif %}</td>
+            <td class="mono">{{ ev.tool | default('', true) }}</td>
+            <td>{{ ev.title | default('', true) | redact_paths }}{% if ev.detail %}<span class="note"> — {{ ev.detail | redact_paths }}</span>{% endif %}</td>
+            <td>{% if ev.status == 'running' %}<span class="tchip t-off">执行中</span>{% elif ev.status == 'failed' %}<span class="tchip t-bad">失败</span>{% elif ev.status %}<span class="tchip t-ink">完成</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    {# ── 附：命令记录 ──────────────────────────────── #}
+    {% if report.commands %}
+    <section class="sec appendix" id="sec-commands">
+      <h2>附：命令记录</h2>
+      <p class="note">智能体在隔离沙箱内执行的命令及真实返回（工作区本机路径前缀已按展示规则脱敏）。</p>
+      {% for cmd in report.commands %}
+      <details class="cmd-rec">
+        <summary>
+          <span class="cmd-id">{{ cmd.id if cmd.id else ('cmd-' ~ loop.index) }}</span>
+          <span class="cmd-args">{% if cmd.arguments is string %}{{ cmd.arguments | redact_paths }}{% elif cmd.arguments %}{{ cmd.arguments | join(' ') | redact_paths }}{% else %}（命令未记录）{% endif %}</span>
+          {%- if cmd.returncode is defined and cmd.returncode is not none %} <span class="tchip {{ 't-ink' if cmd.returncode == 0 else 't-bad' }}">返回码 {{ cmd.returncode }}</span>{% endif -%}
+          {%- if cmd.timed_out %} <span class="tchip t-bad">超时</span>{% endif -%}
+          {%- if cmd.truncated %} <span class="tchip t-warn">输出截断</span>{% endif -%}
+          {%- if cmd.duration_s is defined and cmd.duration_s is not none %} <span class="tchip t-off">{{ '%.1f' | format(cmd.duration_s) }}s</span>{% endif -%}
+        </summary>
+        {% if cmd.stdout %}<pre class="log">{{ cmd.stdout | redact_paths }}</pre>{% endif %}
+        {% if cmd.stderr %}<pre class="log log-err">{{ cmd.stderr | redact_paths }}</pre>{% endif %}
+        {% if not cmd.stdout and not cmd.stderr %}<p class="note">命令无输出。</p>{% endif %}
+      </details>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <footer class="doc-foot">
+      <p>由 ClauseGuard 生成{% if report.schema_version %} · 数据结构版本 {{ report.schema_version }}{% endif %}{% if report.generated_at %} · {{ report.generated_at }}{% endif %}。
+      {% if report.artifacts %}随附工件：{{ report.artifacts.report | default('', true) | redact_paths }}{% if report.artifacts.patch %} / {{ report.artifacts.patch | redact_paths }}{% endif %}{% if report.artifacts.trace %} / {{ report.artifacts.trace | redact_paths }}{% endif %}。{% endif %}</p>
+    </footer>
+  </article>
+</div>
+</body>
+</html>

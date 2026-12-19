@@ -1,0 +1,92 @@
+{
+  "name": "德国站消费者降价公告 · 价格标示与折扣计算",
+  "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+  "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "德国站消费者降价公告 · 价格标示与折扣计算",
+    "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+    "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+    "text": "# 德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价\n(1) Wer zur Angabe eines Gesamtpreises verpflichtet ist, hat gegenüber Verbrauchern bei jeder Bekanntgabe einer Preisermäßigung für eine Ware den niedrigsten Gesamtpreis anzugeben, den er innerhalb der letzten 30 Tage vor der Anwendung der Preisermäßigung gegenüber Verbrauchern angewendet hat.\n\nhttps://www.gesetze-im-internet.de/pangv_2022/__11.html\n\n# 欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义\n1. Any announcement of a price reduction shall indicate the prior price applied by the trader for a determined period of time prior to the application of the price reduction. 2. The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\n\nhttps://eur-lex.europa.eu/eli/dir/1998/6/2022-05-28/eng\n\n欧委会适用指南 2021/C 526/02 第 2.1 节（解释材料）\nTo comply with Article 6a, the trader announcing the price reduction must identify the lowest price that it charged for the respective good or goods during at least the last 30 days before the application of the price reduction. Such lowest price shall include any previous ‘reduced’ price during that period . Failure to take into account the prices applied during any previous promotional periods in the 30 days before the price reduction announcement will be contrary to Article 6a of the PID.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:52021XC1229(06)\n\n# 欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）\nArticle 6a(1) and (2) of Directive 98/6/EC of the European Parliament and of the Council of 16 February 1998 on consumer protection in the indication of the prices of products offered to consumers, as amended by Directive (EU) 2019/2161 of the European Parliament and of the Council of 27 November 2019, must be interpreted as meaning that it requires that a price reduction of a product announced by a trader in the form of a percentage, or in the form of a promotional statement intended to highlight the advantageous nature of the announced price, must be determined on the basis of the ‘prior price’, within the meaning of paragraph 2 of that article.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A62023CJ0330",
+    "sha256": "7400fd03f798f8d8ac05cfadaf1af0ba10479a3d2846c7ed9efbc0962c93e2f4",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价",
+        "text": "# 德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价\n(1) Wer zur Angabe eines Gesamtpreises verpflichtet ist, hat gegenüber Verbrauchern bei jeder Bekanntgabe einer Preisermäßigung für eine Ware den niedrigsten Gesamtpreis anzugeben, den er innerhalb der letzten 30 Tage vor der Anwendung der Preisermäßigung gegenüber Verbrauchern angewendet hat.\n\nhttps://www.gesetze-im-internet.de/pangv_2022/__11.html",
+        "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+        "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+        "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+        "line_start": 1,
+        "line_end": 5,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-002",
+        "title": "欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义",
+        "text": "# 欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义\n1. Any announcement of a price reduction shall indicate the prior price applied by the trader for a determined period of time prior to the application of the price reduction. 2. The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\n\nhttps://eur-lex.europa.eu/eli/dir/1998/6/2022-05-28/eng\n\n欧委会适用指南 2021/C 526/02 第 2.1 节（解释材料）\nTo comply with Article 6a, the trader announcing the price reduction must identify the lowest price that it charged for the respective good or goods during at least the last 30 days before the application of the price reduction. Such lowest price shall include any previous ‘reduced’ price during that period . Failure to take into account the prices applied during any previous promotional periods in the 30 days before the price reduction announcement will be contrary to Article 6a of the PID.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:52021XC1229(06)",
+        "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+        "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+        "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+        "line_start": 6,
+        "line_end": 15,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-003",
+        "title": "欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）",
+        "text": "# 欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）\nArticle 6a(1) and (2) of Directive 98/6/EC of the European Parliament and of the Council of 16 February 1998 on consumer protection in the indication of the prices of products offered to consumers, as amended by Directive (EU) 2019/2161 of the European Parliament and of the Council of 27 November 2019, must be interpreted as meaning that it requires that a price reduction of a product announced by a trader in the form of a percentage, or in the form of a promotional statement intended to highlight the advantageous nature of the announced price, must be determined on the basis of the ‘prior price’, within the meaning of paragraph 2 of that article.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A62023CJ0330",
+        "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+        "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+        "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+        "line_start": 16,
+        "line_end": 19,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价",
+      "text": "# 德国《价格标示条例》PAngV § 11 (1) · 公开降价时标明此前最低总价\n(1) Wer zur Angabe eines Gesamtpreises verpflichtet ist, hat gegenüber Verbrauchern bei jeder Bekanntgabe einer Preisermäßigung für eine Ware den niedrigsten Gesamtpreis anzugeben, den er innerhalb der letzten 30 Tage vor der Anwendung der Preisermäßigung gegenüber Verbrauchern angewendet hat.\n\nhttps://www.gesetze-im-internet.de/pangv_2022/__11.html",
+      "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+      "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+      "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+      "line_start": 1,
+      "line_end": 5,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-002",
+      "title": "欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义",
+      "text": "# 欧盟 98/6/EC 第 6a 条第 1、2 款 · 先前价格的定义\n1. Any announcement of a price reduction shall indicate the prior price applied by the trader for a determined period of time prior to the application of the price reduction. 2. The prior price means the lowest price applied by the trader during a period of time not shorter than 30 days prior to the application of the price reduction.\n\nhttps://eur-lex.europa.eu/eli/dir/1998/6/2022-05-28/eng\n\n欧委会适用指南 2021/C 526/02 第 2.1 节（解释材料）\nTo comply with Article 6a, the trader announcing the price reduction must identify the lowest price that it charged for the respective good or goods during at least the last 30 days before the application of the price reduction. Such lowest price shall include any previous ‘reduced’ price during that period . Failure to take into account the prices applied during any previous promotional periods in the 30 days before the price reduction announcement will be contrary to Article 6a of the PID.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:52021XC1229(06)",
+      "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+      "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+      "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+      "line_start": 6,
+      "line_end": 15,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-003",
+      "title": "欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）",
+      "text": "# 欧盟法院 C-330/23 · 对百分比降价宣传的解释（2024-09-26）\nArticle 6a(1) and (2) of Directive 98/6/EC of the European Parliament and of the Council of 16 February 1998 on consumer protection in the indication of the prices of products offered to consumers, as amended by Directive (EU) 2019/2161 of the European Parliament and of the Council of 27 November 2019, must be interpreted as meaning that it requires that a price reduction of a product announced by a trader in the form of a percentage, or in the form of a promotional statement intended to highlight the advantageous nature of the announced price, must be determined on the basis of the ‘prior price’, within the meaning of paragraph 2 of that article.\n\nhttps://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A62023CJ0330",
+      "version": "PAngV §11 · 2022 / C-330/23 · 2024-09-26",
+      "source_url": "https://www.gesetze-im-internet.de/pangv_2022/__11.html",
+      "document_title": "德国站消费者降价公告 · 价格标示与折扣计算",
+      "line_start": 16,
+      "line_end": 19,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "name": "RFC 6902 — Operations and equality",
+  "version": "RFC 6902, April 2013",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "RFC 6902 — Operations and equality",
+    "version": "RFC 6902, April 2013",
+    "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+    "text": "# RFC 6902 4.  Operations\nOperation objects MUST have exactly one \"op\" member, whose value\n   indicates the operation to perform.  Its value MUST be one of \"add\",\n   \"remove\", \"replace\", \"move\", \"copy\", or \"test\"; other values are\n   errors.  The semantics of each object is defined below.\n\n   Additionally, operation objects MUST have exactly one \"path\" member.\n   That member's value is a string containing a JSON-Pointer value\n   [RFC6901] that references a location within the target document (the\n   \"target location\") where the operation is performed.\n\n   The meanings of other operation object members are defined by\n   operation (see the subsections below).  Members that are not\n   explicitly defined for the operation in question MUST be ignored\n   (i.e., the operation will complete as if the undefined member did not\n   appear in the object).\n\n   Note that the ordering of members in JSON objects is not significant;\n   therefore, the following operation objects are equivalent:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": \"foo\" }\n   { \"path\": \"/a/b/c\", \"op\": \"add\", \"value\": \"foo\" }\n   { \"value\": \"foo\", \"path\": \"/a/b/c\", \"op\": \"add\" }\n\n   Operations are applied to the data structures represented by a JSON\n   document, i.e., after any unescaping (see [RFC4627], Section 2.5)\n   takes place.\n\n# RFC 6902 4.1.  add\nThe \"add\" operation performs one of the following functions,\n   depending upon what the target location references:\n\n   o  If the target location specifies an array index, a new value is\n      inserted into the array at the specified index.\n\n   o  If the target location specifies an object member that does not\n      already exist, a new member is added to the object.\n\n\n\n\n\n\n\n\n\n   o  If the target location specifies an object member that does exist,\n      that member's value is replaced.\n\n   The operation object MUST contain a \"value\" member whose content\n   specifies the value to be added.\n\n   For example:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": [ \"foo\", \"bar\" ] }\n\n   When the operation is applied, the target location MUST reference one\n   of:\n\n   o  The root of the target document - whereupon the specified value\n      becomes the entire content of the target document.\n\n   o  A member to add to an existing object - whereupon the supplied\n      value is added to that object at the indicated location.  If the\n      member already exists, it is replaced by the specified value.\n\n   o  An element to add to an existing array - whereupon the supplied\n      value is added to the array at the indicated location.  Any\n      elements at or above the specified index are shifted one position\n      to the right.  The specified index MUST NOT be greater than the\n      number of elements in the array.  If the \"-\" character is used to\n      index the end of the array (see [RFC6901]), this has the effect of\n      appending the value to the array.\n\n   Because this operation is designed to add to existing objects and\n   arrays, its target location will often not exist.  Although the\n   pointer's error handling algorithm will thus be invoked, this\n   specification defines the error handling behavior for \"add\" pointers\n   to ignore that error and add the value as specified.\n\n   However, the object itself or an array containing it does need to\n   exist, and it remains an error for that not to be the case.  For\n   example, an \"add\" with a target location of \"/a/b\" starting with this\n   document:\n\n   { \"a\": { \"foo\": 1 } }\n\n   is not an error, because \"a\" exists, and \"b\" will be added to its\n   value.  It is an error in this document:\n\n   { \"q\": { \"bar\": 2 } }\n\n   because \"a\" does not exist.\n\n# RFC 6902 4.2.  remove\nThe \"remove\" operation removes the value at the target location.\n\n   The target location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"remove\", \"path\": \"/a/b/c\" }\n\n   If removing an element from an array, any elements above the\n   specified index are shifted one position to the left.\n\n# RFC 6902 4.4.  move\nThe \"move\" operation removes the value at a specified location and\n   adds it to the target location.\n\n   The operation object MUST contain a \"from\" member, which is a string\n   containing a JSON Pointer value that references the location in the\n   target document to move the value from.\n\n   The \"from\" location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"move\", \"from\": \"/a/b/c\", \"path\": \"/a/b/d\" }\n\n   This operation is functionally identical to a \"remove\" operation on\n   the \"from\" location, followed immediately by an \"add\" operation at\n   the target location with the value that was just removed.\n\n\n\n\n\n\n\n\n   The \"from\" location MUST NOT be a proper prefix of the \"path\"\n   location; i.e., a location cannot be moved into one of its children.\n\n# RFC 6902 4.6.  test\nThe \"test\" operation tests that a value at the target location is\n   equal to a specified value.\n\n   The operation object MUST contain a \"value\" member that conveys the\n   value to be compared to the target location's value.\n\n   The target location MUST be equal to the \"value\" value for the\n   operation to be considered successful.\n\n   Here, \"equal\" means that the value at the target location and the\n   value conveyed by \"value\" are of the same JSON type, and that they\n   are considered equal by the following rules for that type:\n\n   o  strings: are considered equal if they contain the same number of\n      Unicode characters and their code points are byte-by-byte equal.\n\n   o  numbers: are considered equal if their values are numerically\n      equal.\n\n   o  arrays: are considered equal if they contain the same number of\n      values, and if each value can be considered equal to the value at\n      the corresponding position in the other array, using this list of\n      type-specific rules.\n\n\n\n\n\n\n\n\n\n   o  objects: are considered equal if they contain the same number of\n      members, and if each member can be considered equal to a member in\n      the other object, by comparing their keys (as strings) and their\n      values (using this list of type-specific rules).\n\n   o  literals (false, true, and null): are considered equal if they are\n      the same.\n\n   Note that the comparison that is done is a logical comparison; e.g.,\n   whitespace between the member values of an array is not significant.\n\n   Also, note that ordering of the serialization of object members is\n   not significant.\n\n   For example:\n\n   { \"op\": \"test\", \"path\": \"/a/b/c\", \"value\": \"foo\" }",
+    "sha256": "b6a94626002ff4b6f838a57ae0f7b2cc2bcf5adb560dddf3c61b91889d505629",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "RFC 6902 4.  Operations",
+        "text": "# RFC 6902 4.  Operations\nOperation objects MUST have exactly one \"op\" member, whose value\n   indicates the operation to perform.  Its value MUST be one of \"add\",\n   \"remove\", \"replace\", \"move\", \"copy\", or \"test\"; other values are\n   errors.  The semantics of each object is defined below.\n\n   Additionally, operation objects MUST have exactly one \"path\" member.\n   That member's value is a string containing a JSON-Pointer value\n   [RFC6901] that references a location within the target document (the\n   \"target location\") where the operation is performed.\n\n   The meanings of other operation object members are defined by\n   operation (see the subsections below).  Members that are not\n   explicitly defined for the operation in question MUST be ignored\n   (i.e., the operation will complete as if the undefined member did not\n   appear in the object).\n\n   Note that the ordering of members in JSON objects is not significant;\n   therefore, the following operation objects are equivalent:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": \"foo\" }\n   { \"path\": \"/a/b/c\", \"op\": \"add\", \"value\": \"foo\" }\n   { \"value\": \"foo\", \"path\": \"/a/b/c\", \"op\": \"add\" }\n\n   Operations are applied to the data structures represented by a JSON\n   document, i.e., after any unescaping (see [RFC4627], Section 2.5)\n   takes place.",
+        "version": "RFC 6902, April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+        "document_title": "RFC 6902 — Operations and equality",
+        "line_start": 1,
+        "line_end": 28,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-002",
+        "title": "RFC 6902 4.1.  add",
+        "text": "# RFC 6902 4.1.  add\nThe \"add\" operation performs one of the following functions,\n   depending upon what the target location references:\n\n   o  If the target location specifies an array index, a new value is\n      inserted into the array at the specified index.\n\n   o  If the target location specifies an object member that does not\n      already exist, a new member is added to the object.\n\n\n\n\n\n\n\n\n\n   o  If the target location specifies an object member that does exist,\n      that member's value is replaced.\n\n   The operation object MUST contain a \"value\" member whose content\n   specifies the value to be added.\n\n   For example:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": [ \"foo\", \"bar\" ] }\n\n   When the operation is applied, the target location MUST reference one\n   of:\n\n   o  The root of the target document - whereupon the specified value\n      becomes the entire content of the target document.\n\n   o  A member to add to an existing object - whereupon the supplied\n      value is added to that object at the indicated location.  If the\n      member already exists, it is replaced by the specified value.\n\n   o  An element to add to an existing array - whereupon the supplied\n      value is added to the array at the indicated location.  Any\n      elements at or above the specified index are shifted one position\n      to the right.  The specified index MUST NOT be greater than the\n      number of elements in the array.  If the \"-\" character is used to\n      index the end of the array (see [RFC6901]), this has the effect of\n      appending the value to the array.\n\n   Because this operation is designed to add to existing objects and\n   arrays, its target location will often not exist.  Although the\n   pointer's error handling algorithm will thus be invoked, this\n   specification defines the error handling behavior for \"add\" pointers\n   to ignore that error and add the value as specified.\n\n   However, the object itself or an array containing it does need to\n   exist, and it remains an error for that not to be the case.  For\n   example, an \"add\" with a target location of \"/a/b\" starting with this\n   document:\n\n   { \"a\": { \"foo\": 1 } }\n\n   is not an error, because \"a\" exists, and \"b\" will be added to its\n   value.  It is an error in this document:\n\n   { \"q\": { \"bar\": 2 } }\n\n   because \"a\" does not exist.",
+        "version": "RFC 6902, April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+        "document_title": "RFC 6902 — Operations and equality",
+        "line_start": 29,
+        "line_end": 94,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-003",
+        "title": "RFC 6902 4.2.  remove",
+        "text": "# RFC 6902 4.2.  remove\nThe \"remove\" operation removes the value at the target location.\n\n   The target location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"remove\", \"path\": \"/a/b/c\" }\n\n   If removing an element from an array, any elements above the\n   specified index are shifted one position to the left.",
+        "version": "RFC 6902, April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+        "document_title": "RFC 6902 — Operations and equality",
+        "line_start": 95,
+        "line_end": 106,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-004",
+        "title": "RFC 6902 4.4.  move",
+        "text": "# RFC 6902 4.4.  move\nThe \"move\" operation removes the value at a specified location and\n   adds it to the target location.\n\n   The operation object MUST contain a \"from\" member, which is a string\n   containing a JSON Pointer value that references the location in the\n   target document to move the value from.\n\n   The \"from\" location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"move\", \"from\": \"/a/b/c\", \"path\": \"/a/b/d\" }\n\n   This operation is functionally identical to a \"remove\" operation on\n   the \"from\" location, followed immediately by an \"add\" operation at\n   the target location with the value that was just removed.\n\n\n\n\n\n\n\n\n   The \"from\" location MUST NOT be a proper prefix of the \"path\"\n   location; i.e., a location cannot be moved into one of its children.",
+        "version": "RFC 6902, April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+        "document_title": "RFC 6902 — Operations and equality",
+        "line_start": 107,
+        "line_end": 134,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-005",
+        "title": "RFC 6902 4.6.  test",
+        "text": "# RFC 6902 4.6.  test\nThe \"test\" operation tests that a value at the target location is\n   equal to a specified value.\n\n   The operation object MUST contain a \"value\" member that conveys the\n   value to be compared to the target location's value.\n\n   The target location MUST be equal to the \"value\" value for the\n   operation to be considered successful.\n\n   Here, \"equal\" means that the value at the target location and the\n   value conveyed by \"value\" are of the same JSON type, and that they\n   are considered equal by the following rules for that type:\n\n   o  strings: are considered equal if they contain the same number of\n      Unicode characters and their code points are byte-by-byte equal.\n\n   o  numbers: are considered equal if their values are numerically\n      equal.\n\n   o  arrays: are considered equal if they contain the same number of\n      values, and if each value can be considered equal to the value at\n      the corresponding position in the other array, using this list of\n      type-specific rules.\n\n\n\n\n\n\n\n\n\n   o  objects: are considered equal if they contain the same number of\n      members, and if each member can be considered equal to a member in\n      the other object, by comparing their keys (as strings) and their\n      values (using this list of type-specific rules).\n\n   o  literals (false, true, and null): are considered equal if they are\n      the same.\n\n   Note that the comparison that is done is a logical comparison; e.g.,\n   whitespace between the member values of an array is not significant.\n\n   Also, note that ordering of the serialization of object members is\n   not significant.\n\n   For example:\n\n   { \"op\": \"test\", \"path\": \"/a/b/c\", \"value\": \"foo\" }",
+        "version": "RFC 6902, April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+        "document_title": "RFC 6902 — Operations and equality",
+        "line_start": 135,
+        "line_end": 184,
+        "classification": "source_review"
+      }
+    ]
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "RFC 6902 4.  Operations",
+      "text": "# RFC 6902 4.  Operations\nOperation objects MUST have exactly one \"op\" member, whose value\n   indicates the operation to perform.  Its value MUST be one of \"add\",\n   \"remove\", \"replace\", \"move\", \"copy\", or \"test\"; other values are\n   errors.  The semantics of each object is defined below.\n\n   Additionally, operation objects MUST have exactly one \"path\" member.\n   That member's value is a string containing a JSON-Pointer value\n   [RFC6901] that references a location within the target document (the\n   \"target location\") where the operation is performed.\n\n   The meanings of other operation object members are defined by\n   operation (see the subsections below).  Members that are not\n   explicitly defined for the operation in question MUST be ignored\n   (i.e., the operation will complete as if the undefined member did not\n   appear in the object).\n\n   Note that the ordering of members in JSON objects is not significant;\n   therefore, the following operation objects are equivalent:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": \"foo\" }\n   { \"path\": \"/a/b/c\", \"op\": \"add\", \"value\": \"foo\" }\n   { \"value\": \"foo\", \"path\": \"/a/b/c\", \"op\": \"add\" }\n\n   Operations are applied to the data structures represented by a JSON\n   document, i.e., after any unescaping (see [RFC4627], Section 2.5)\n   takes place.",
+      "version": "RFC 6902, April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+      "document_title": "RFC 6902 — Operations and equality",
+      "line_start": 1,
+      "line_end": 28,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-002",
+      "title": "RFC 6902 4.1.  add",
+      "text": "# RFC 6902 4.1.  add\nThe \"add\" operation performs one of the following functions,\n   depending upon what the target location references:\n\n   o  If the target location specifies an array index, a new value is\n      inserted into the array at the specified index.\n\n   o  If the target location specifies an object member that does not\n      already exist, a new member is added to the object.\n\n\n\n\n\n\n\n\n\n   o  If the target location specifies an object member that does exist,\n      that member's value is replaced.\n\n   The operation object MUST contain a \"value\" member whose content\n   specifies the value to be added.\n\n   For example:\n\n   { \"op\": \"add\", \"path\": \"/a/b/c\", \"value\": [ \"foo\", \"bar\" ] }\n\n   When the operation is applied, the target location MUST reference one\n   of:\n\n   o  The root of the target document - whereupon the specified value\n      becomes the entire content of the target document.\n\n   o  A member to add to an existing object - whereupon the supplied\n      value is added to that object at the indicated location.  If the\n      member already exists, it is replaced by the specified value.\n\n   o  An element to add to an existing array - whereupon the supplied\n      value is added to the array at the indicated location.  Any\n      elements at or above the specified index are shifted one position\n      to the right.  The specified index MUST NOT be greater than the\n      number of elements in the array.  If the \"-\" character is used to\n      index the end of the array (see [RFC6901]), this has the effect of\n      appending the value to the array.\n\n   Because this operation is designed to add to existing objects and\n   arrays, its target location will often not exist.  Although the\n   pointer's error handling algorithm will thus be invoked, this\n   specification defines the error handling behavior for \"add\" pointers\n   to ignore that error and add the value as specified.\n\n   However, the object itself or an array containing it does need to\n   exist, and it remains an error for that not to be the case.  For\n   example, an \"add\" with a target location of \"/a/b\" starting with this\n   document:\n\n   { \"a\": { \"foo\": 1 } }\n\n   is not an error, because \"a\" exists, and \"b\" will be added to its\n   value.  It is an error in this document:\n\n   { \"q\": { \"bar\": 2 } }\n\n   because \"a\" does not exist.",
+      "version": "RFC 6902, April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+      "document_title": "RFC 6902 — Operations and equality",
+      "line_start": 29,
+      "line_end": 94,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-003",
+      "title": "RFC 6902 4.2.  remove",
+      "text": "# RFC 6902 4.2.  remove\nThe \"remove\" operation removes the value at the target location.\n\n   The target location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"remove\", \"path\": \"/a/b/c\" }\n\n   If removing an element from an array, any elements above the\n   specified index are shifted one position to the left.",
+      "version": "RFC 6902, April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+      "document_title": "RFC 6902 — Operations and equality",
+      "line_start": 95,
+      "line_end": 106,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-004",
+      "title": "RFC 6902 4.4.  move",
+      "text": "# RFC 6902 4.4.  move\nThe \"move\" operation removes the value at a specified location and\n   adds it to the target location.\n\n   The operation object MUST contain a \"from\" member, which is a string\n   containing a JSON Pointer value that references the location in the\n   target document to move the value from.\n\n   The \"from\" location MUST exist for the operation to be successful.\n\n   For example:\n\n   { \"op\": \"move\", \"from\": \"/a/b/c\", \"path\": \"/a/b/d\" }\n\n   This operation is functionally identical to a \"remove\" operation on\n   the \"from\" location, followed immediately by an \"add\" operation at\n   the target location with the value that was just removed.\n\n\n\n\n\n\n\n\n   The \"from\" location MUST NOT be a proper prefix of the \"path\"\n   location; i.e., a location cannot be moved into one of its children.",
+      "version": "RFC 6902, April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+      "document_title": "RFC 6902 — Operations and equality",
+      "line_start": 107,
+      "line_end": 134,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-005",
+      "title": "RFC 6902 4.6.  test",
+      "text": "# RFC 6902 4.6.  test\nThe \"test\" operation tests that a value at the target location is\n   equal to a specified value.\n\n   The operation object MUST contain a \"value\" member that conveys the\n   value to be compared to the target location's value.\n\n   The target location MUST be equal to the \"value\" value for the\n   operation to be considered successful.\n\n   Here, \"equal\" means that the value at the target location and the\n   value conveyed by \"value\" are of the same JSON type, and that they\n   are considered equal by the following rules for that type:\n\n   o  strings: are considered equal if they contain the same number of\n      Unicode characters and their code points are byte-by-byte equal.\n\n   o  numbers: are considered equal if their values are numerically\n      equal.\n\n   o  arrays: are considered equal if they contain the same number of\n      values, and if each value can be considered equal to the value at\n      the corresponding position in the other array, using this list of\n      type-specific rules.\n\n\n\n\n\n\n\n\n\n   o  objects: are considered equal if they contain the same number of\n      members, and if each member can be considered equal to a member in\n      the other object, by comparing their keys (as strings) and their\n      values (using this list of type-specific rules).\n\n   o  literals (false, true, and null): are considered equal if they are\n      the same.\n\n   Note that the comparison that is done is a logical comparison; e.g.,\n   whitespace between the member values of an array is not significant.\n\n   Also, note that ordering of the serialization of object members is\n   not significant.\n\n   For example:\n\n   { \"op\": \"test\", \"path\": \"/a/b/c\", \"value\": \"foo\" }",
+      "version": "RFC 6902, April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6902",
+      "document_title": "RFC 6902 — Operations and equality",
+      "line_start": 135,
+      "line_end": 184,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "企业内部结算交付规程（示例）",
+  "version": "财务部 · 第 2 版",
+  "source_url": "",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "企业内部结算交付规程（示例）",
+    "version": "财务部 · 第 2 版",
+    "source_url": "",
+    "text": "# 第 4 条｜按客户实际已付款计算收款余额\n\n同一订单分两次收款时，财务系统导出的应收余额等于含税总额减去本单已经入账的预付款，再加上带符号的舍入调整。\n\n订单已付清且没有舍入调整时，导出的余额应为零。未收到预付款的订单保留原有收款流程。\n",
+    "sha256": "1c8d3e2ec143d780298a11300fdbef57a1f9ff5a37e7e19c3aaa2f8361bcd866",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "第 4 条｜按客户实际已付款计算收款余额",
+        "text": "# 第 4 条｜按客户实际已付款计算收款余额\n\n同一订单分两次收款时，财务系统导出的应收余额等于含税总额减去本单已经入账的预付款，再加上带符号的舍入调整。\n\n订单已付清且没有舍入调整时，导出的余额应为零。未收到预付款的订单保留原有收款流程。",
+        "version": "财务部 · 第 2 版",
+        "source_url": "",
+        "document_title": "企业内部结算交付规程（示例）",
+        "line_start": 1,
+        "line_end": 5,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "第 4 条｜按客户实际已付款计算收款余额",
+      "text": "# 第 4 条｜按客户实际已付款计算收款余额\n\n同一订单分两次收款时，财务系统导出的应收余额等于含税总额减去本单已经入账的预付款，再加上带符号的舍入调整。\n\n订单已付清且没有舍入调整时，导出的余额应为零。未收到预付款的订单保留原有收款流程。",
+      "version": "财务部 · 第 2 版",
+      "source_url": "",
+      "document_title": "企业内部结算交付规程（示例）",
+      "line_start": 1,
+      "line_end": 5,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

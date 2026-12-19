@@ -1,0 +1,679 @@
+/* ClauseGuard 入口工作台与回放导览样式（journey-ui.js 专用）
+   复用 app.css 统一令牌（深松绿 #0F4C3A · 暖瓷白 #F4F6F5 · 纯白纸面 #FFFFFF）。
+   无营销横幅，首屏直达三真实案例选择器、条款依据与四角色协作链路。 */
+
+.journey { min-width: 0; }
+
+.journey-screen {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 28px 32px 34px;
+  min-width: 0;
+}
+
+.journey .ic-w { display: inline-flex; align-items: center; flex: none; }
+
+/* ---------- 首屏工作台头 ---------- */
+
+.journey-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.journey-head-text { min-width: 0; }
+
+.journey-title {
+  font-size: clamp(1.375rem, 2.2vw, 1.625rem);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.journey-lead {
+  font-size: var(--text-body);
+  color: var(--text-2);
+  line-height: 1.6;
+  max-width: 65ch;
+  margin-top: 6px;
+}
+
+.journey-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+  padding: 24px 0;
+}
+
+.journey-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--bad-wash);
+  color: var(--bad);
+  border: 1px solid var(--bad-border);
+  border-radius: var(--radius-sm);
+  padding: 11px 15px;
+  margin: 0 0 18px;
+  font-size: var(--text-sm);
+}
+
+.journey-recovery {
+  border: 1px solid var(--warn-border);
+  background: var(--warn-wash);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-size: var(--text-sm);
+  color: var(--warn);
+}
+.journey-recovery summary { cursor: pointer; font-weight: 600; }
+.journey-recovery ul { list-style: none; margin-top: 10px; display: grid; gap: 8px; }
+.journey-recovery li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--text-2); }
+
+/* ---------- 三案例可视化选择矩阵（替代枯燥下拉框） ---------- */
+
+.journey-cases-sec {
+  margin-bottom: 24px;
+}
+
+.journey-sec-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.journey-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.journey-field-hint {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.journey-case-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.journey-library summary {
+  cursor: pointer; width: fit-content; font-size: var(--text-sm);
+  color: var(--accent); font-weight: 600; padding: 6px 0;
+}
+.journey-library[open] summary { margin-bottom: 6px; }
+
+.journey-case-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  min-height: 126px;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), transform 100ms ease-out;
+}
+.journey-case-card:hover:not(:disabled) {
+  border-color: var(--accent-mid);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+.journey-case-card:active:not(:disabled) { transform: scale(0.99); }
+.journey-case-card:disabled { opacity: 0.55; cursor: default; }
+
+.journey-case-card.is-selected {
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 6px 20px rgba(15, 76, 58, 0.08);
+}
+
+.jc-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jc-name {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+.journey-case-card.is-selected .jc-name { color: var(--accent); }
+
+.jc-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  color: transparent;
+  background: var(--panel);
+  margin-top: 1px;
+}
+.journey-case-card.is-selected .jc-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.jc-std {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.jc-finding {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.jc-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
+.jc-foot .jc-metric {
+  font-weight: 600;
+  color: var(--accent);
+}
+.jc-foot .jc-metric.is-empty { color: var(--text-3); font-weight: 500; }
+
+/* ---------- 非对称两栏规范区：左侧来源与任务 / 右侧深松绿条款依据 ---------- */
+
+.journey-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+.journey-field { min-width: 0; display: grid; gap: 10px; align-content: start; }
+
+.journey-repo-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.journey-case-source {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-2);
+  word-break: break-all;
+}
+
+.journey-case-desc {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+.journey-task-quote {
+  border-left: 3px solid var(--accent-mid);
+  padding: 2px 0 2px 14px;
+}
+.journey-task-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.journey-task-text {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+.journey-case-replay {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.journey-case-replay.is-on { color: var(--accent); font-weight: 600; }
+
+/* ---------- 标志性深松绿参考标准面板 ---------- */
+
+.journey-standard:not(.basis-brief) {
+  min-width: 0;
+  background: var(--accent-wash);
+  border: 1px solid var(--accent-border);
+  border-left: 3.5px solid var(--accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.journey-standard-head {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--accent-border);
+}
+.journey-standard-name { font-size: var(--text-body); font-weight: 700; color: var(--accent); }
+.journey-standard-version {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-900);
+  background: var(--panel);
+  border: 1px solid var(--accent-border);
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+.journey-standard-link {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.journey-doc-list {
+  display: grid;
+  gap: 6px;
+}
+.journey-doc-list > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--accent);
+  padding: 2px 0;
+}
+.journey-doc-item {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-800);
+  padding: 5px 0;
+  border-top: 1px solid rgba(15, 76, 58, 0.12);
+  line-height: 1.5;
+}
+
+.journey-standard-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.journey-standard-id {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--panel);
+  border: 1px solid var(--accent-border);
+  border-radius: 4px;
+  padding: 3px 5px;
+  text-align: center;
+}
+.journey-standard-body { min-width: 0; display: grid; gap: 3px; }
+.journey-standard-title { font-size: var(--text-sm); font-weight: 650; color: var(--ink-950); }
+.journey-standard-desc { font-size: var(--text-sm); color: var(--text-2); line-height: 1.6; }
+.journey-standard-src { display: inline-flex; align-items: center; min-height: 36px; font-size: var(--text-sm); font-weight: 600; }
+
+/* ---------- 四角色 + 宿主确定性验收门 协作架构带 ---------- */
+
+.journey-arch {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  padding: 16px 18px;
+  margin-bottom: 22px;
+}
+.journey-arch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.journey-arch-title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+.journey-arch-sub {
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
+
+.journey-chain {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.journey-station {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 11px 13px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.journey-station.is-write {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+}
+.journey-station.is-gate {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.js-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+.js-top .ic { color: var(--accent); width: 15px; height: 15px; }
+.journey-station.is-gate .js-top { color: var(--accent); }
+.js-perm {
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  line-height: 1.45;
+}
+
+/* ---------- 执行模式（并排双栏单选）与启动栏 ---------- */
+
+.journey-modes { border: none; margin: 0; padding: 0; min-width: 0; }
+.journey-modes legend { padding: 0; margin-bottom: 10px; }
+
+.journey-mode-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.journey-mode-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+.journey-mode-opt input {
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin: 4px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.journey-mode-opt:has(input:not(:disabled)):hover { background: var(--panel); border-color: var(--accent-mid); }
+.journey-mode-opt:has(input:checked),
+.journey-mode-opt.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.journey-mode-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.journey-mode-opt:has(input:disabled) { cursor: default; opacity: 0.6; }
+
+.journey-mode-name {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-body);
+  font-weight: 650;
+  color: var(--text);
+}
+.journey-mode-name .ic { color: var(--accent); width: 15px; height: 15px; }
+.journey-mode-note { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); line-height: 1.55; }
+.journey-mode-opt.is-off .journey-mode-name { color: var(--text-3); }
+
+/* 启动区 */
+.journey-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.journey-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: var(--text-body);
+  font-weight: 650;
+  border-radius: var(--radius-sm);
+  padding: 11px 26px;
+  min-height: 46px;
+  box-shadow: 0 2px 6px rgba(15, 76, 58, 0.22);
+  transition: background-color var(--t-fast) var(--ease-out), transform 100ms ease-out, box-shadow var(--t-fast) var(--ease-out);
+}
+.journey-start-btn:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 0 4px 14px rgba(15, 76, 58, 0.26); }
+.journey-start-btn:active:not(:disabled) { transform: scale(0.98); }
+.journey-start-btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+.journey-start-btn.is-creating { background: var(--ink-800); }
+
+.journey-start-note {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+  line-height: 1.55;
+  flex: 1 1 320px;
+}
+
+.journey-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  background: var(--panel);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  min-height: 40px;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+.journey-ghost:hover { background: var(--accent-wash); }
+
+.journey-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.journey-saved-cap { font-size: var(--text-sm); font-weight: 700; color: var(--text-3); }
+.journey-saved-text { font-size: var(--text-sm); color: var(--text-2); margin-right: auto; }
+.journey-saved-text strong { color: var(--text); }
+
+/* ---------- 回放导览（guide 模式兼容） ---------- */
+
+.journey-record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.journey-record strong { color: var(--text); }
+
+.journey-rail { overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+.journey-rail ol { display: flex; gap: 4px; list-style: none; min-width: min-content; }
+.journey-milestone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border-bottom: 2px solid transparent;
+}
+.journey-milestone:hover { background: var(--canvas); }
+.journey-milestone-no { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; color: var(--text-3); }
+.journey-milestone-label { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.journey-milestone.is-current { border-bottom-color: var(--accent); background: var(--accent-tint); }
+.journey-milestone.is-current .journey-milestone-label,
+.journey-milestone.is-current .journey-milestone-no { color: var(--accent); }
+
+.journey-guide-head { margin-top: 14px; }
+.journey-actor { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.journey-actor-badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--accent-wash); color: var(--accent); border: 1px solid var(--accent-border); }
+.journey-actor-name { font-size: var(--text-body); font-weight: 650; color: var(--text); }
+.journey-handoff { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: var(--text-sm); color: var(--text-2); }
+.journey-handoff-node { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--canvas); font-weight: 600; color: var(--text); }
+.journey-handoff-art { border: 1px dashed var(--accent-border); background: var(--accent-tint); border-radius: 5px; padding: 2px 9px; color: var(--accent); }
+
+.journey-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.journey-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  min-height: 40px;
+  background: var(--panel);
+}
+.journey-ctl:hover:not(:disabled) { background: var(--canvas); color: var(--accent); }
+.journey-ctl:disabled { opacity: 0.45; cursor: default; }
+.journey-ctl-play { background: var(--accent); color: #FFFFFF; border-color: var(--accent); min-width: 110px; justify-content: center; }
+.journey-ctl-play:hover:not(:disabled) { background: var(--accent-hover); color: #FFFFFF; }
+.journey-time { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+
+.journey-guide-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.journey-workbench {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  min-height: 40px;
+  background: var(--panel);
+}
+.journey-workbench.is-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+
+.journey-evidence, .journey-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 12px 0 18px; }
+.journey-query, .journey-proof, .journey-before, .journey-after {
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  padding: 14px 16px;
+  overflow: hidden;
+}
+.journey-query > code { display: block; font-family: var(--font-mono); font-size: var(--text-sm); color: #E7F0EC; background: var(--ink-950); border-radius: 6px; padding: 10px 12px; }
+.journey-code { border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: #FAFBFB; overflow: hidden; margin: 10px 0 18px; }
+.journey-code pre { margin: 0; overflow-x: auto; padding: 10px 0; }
+.journey-code pre code { display: block; font-family: var(--font-mono); font-size: 0.84375rem; line-height: 1.65; white-space: pre; }
+.journey-code-line { display: block; padding: 0 14px; }
+.journey-code-line.is-removed { background: #FDECEC; color: #8F1D14; }
+.journey-code-line.is-added { background: #E7F6EC; color: #0C4E32; }
+.journey-note { font-size: var(--text-sm); color: var(--text-3); line-height: 1.6; }
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 960px) {
+  .journey-case-grid { grid-template-columns: minmax(0, 1fr); }
+  .journey-setup-grid { grid-template-columns: minmax(0, 1fr); }
+  .journey-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journey-mode-list { grid-template-columns: minmax(0, 1fr); }
+  .journey-evidence, .journey-compare { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .journey-screen { padding: 20px 18px 24px; border-radius: var(--radius-md); }
+  .journey-chain { grid-template-columns: minmax(0, 1fr); }
+  .journey-start-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey, .journey * { animation: none !important; transition: none !important; }
+}

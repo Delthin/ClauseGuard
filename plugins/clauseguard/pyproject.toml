@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clauseguard-evidence"
+version = "0.2.1"
+description = "Evidence-bound approval checks for openJiuwen and Python agents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.14"
+dependencies = []
+
+[project.optional-dependencies]
+openjiuwen = ["openjiuwen>=0.1.19.post2,<0.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["clauseguard_evidence"]

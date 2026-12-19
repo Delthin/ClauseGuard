@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "input-6ff1341a8f624d21",
+  "name": "比利时电子发票 · 预付款结算",
+  "description": "用户确认的仓库源码与版本化条款快照；无需 HTML、浏览器或构建服务。",
+  "task": "读取 standard.json，按条款追踪仓库中的实现、调用者、接口、构建配置与原有测试。对每个 review_requirements 记录适用性、原始源码引用及具体缺失证据。只有能以源码证实的违反才用 record_finding 引用该条款 ID；零发现合法，不把部署未知当成缺陷。修复可证实的问题，保留原有功能。静态模式未配置 project_test 时禁止执行，不新建伪测试证明合规；若明确配置 project_test，则在沙箱执行，并记录真实失败。独立审查必须核对原文、原始与修改后源码及完整补丁。最终区分源码复核、运行测试与人工待办，绝不宣称法规自动通过。",
+  "repository": {
+    "name": "比利时电子发票 · 预付款结算",
+    "kind": "local_snapshot",
+    "url": "",
+    "commit": null,
+    "version": "sha256:67976ee6746854f97cd0103dc5077daac2d004a3d84e01a8f88ef81040cde173",
+    "license": "用户提供，许可与处理权限由输入确认",
+    "git_commit": "63bc07dbfb58fea096ac285a07f2ef3707d1a3fb",
+    "git_branch": "main",
+    "git_dirty": false,
+    "project_id": "project-c8cd2e9930a04c82",
+    "source_paths": "billing.py\ntests.py\nREADME.md",
+    "scan_profile": "source-review"
+  },
+  "source_root": "source",
+  "files": {
+    "README.md": "017b1c036274ace7781411385ea1bdfd5a59e6ba3e3297207300661f613d720c",
+    "billing.py": "84958f2a68d793c6a708e540718d7c62358becfed6f533a27ebda6961e84d416",
+    "tests.py": "ef899e28c478a70033c8fb32475c18387a59dd7133d29f9413ad7f383c3a9cc4"
+  },
+  "protected_tests": [
+    "tests.py"
+  ],
+  "standard": "requirements.json",
+  "verification": {
+    "profile": "source-review",
+    "targets": {},
+    "project_test": {
+      "runtime": "python",
+      "arguments": [
+        "-m",
+        "unittest",
+        "tests",
+        "-v"
+      ]
+    }
+  }
+}

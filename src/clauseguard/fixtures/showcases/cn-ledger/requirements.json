@@ -1,0 +1,48 @@
+{
+  "name": "财政部《会计软件基本功能和服务规范》",
+  "version": "财会〔2024〕12号 · 2025 年 1 月 1 日施行",
+  "source_url": "https://www.gov.cn/gongbao/2024/issue_11606/202409/content_6976924.html",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "财政部《会计软件基本功能和服务规范》",
+    "version": "财会〔2024〕12号 · 2025 年 1 月 1 日施行",
+    "source_url": "https://www.gov.cn/gongbao/2024/issue_11606/202409/content_6976924.html",
+    "text": "# 第二十一条第（三）项 · 第 5 页\n（三）会计软件应当提供不可逆的记账功能，不得提供\n对已记账凭证的删除和插入功能，确保对同类已记账凭证的\n连续编号，不得提供对已记账凭证日期、币种、汇率、金额、\n科目、操作人等的修改功能。",
+    "sha256": "bb6097194b47d4d9d5e1190ccb3fc3e9dd380f8371652db6a5fd3b297e16ce50",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "第二十一条第（三）项 · 第 5 页",
+        "text": "# 第二十一条第（三）项 · 第 5 页\n（三）会计软件应当提供不可逆的记账功能，不得提供\n对已记账凭证的删除和插入功能，确保对同类已记账凭证的\n连续编号，不得提供对已记账凭证日期、币种、汇率、金额、\n科目、操作人等的修改功能。",
+        "version": "财会〔2024〕12号 · 2025 年 1 月 1 日施行",
+        "source_url": "https://www.gov.cn/gongbao/2024/issue_11606/202409/content_6976924.html",
+        "document_title": "财政部《会计软件基本功能和服务规范》",
+        "line_start": 1,
+        "line_end": 5,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "第二十一条第（三）项 · 第 5 页",
+      "text": "# 第二十一条第（三）项 · 第 5 页\n（三）会计软件应当提供不可逆的记账功能，不得提供\n对已记账凭证的删除和插入功能，确保对同类已记账凭证的\n连续编号，不得提供对已记账凭证日期、币种、汇率、金额、\n科目、操作人等的修改功能。",
+      "version": "财会〔2024〕12号 · 2025 年 1 月 1 日施行",
+      "source_url": "https://www.gov.cn/gongbao/2024/issue_11606/202409/content_6976924.html",
+      "document_title": "财政部《会计软件基本功能和服务规范》",
+      "line_start": 1,
+      "line_end": 5,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

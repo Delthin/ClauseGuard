@@ -1,0 +1,83 @@
+{
+  "version": "0.2.1",
+  "package_type": "plugin",
+  "id": "clauseguard",
+  "name": "ClauseGuard",
+  "description": "把独立批准和补丁绑定，在智能体把改动交给人工确认前拦住过期版本。",
+  "display_name": {
+    "en": "ClauseGuard",
+    "zh": "ClauseGuard"
+  },
+  "display_description": {
+    "en": "Check whether a patch still matches its approval. Stop protected handoff tools before execution if evidence changed or is missing.",
+    "zh": "智能体将补丁交给人确认前，核对源码、条款和测试结果。证据变化或缺失时，停止交接并说明原因。"
+  },
+  "category": "Engineering",
+  "source": "local",
+  "default_init_input": {
+    "en": "Check the current patch against its approval before handing it to a developer.",
+    "zh": "在交给开发者确认前，核对当前补丁和原批准。"
+  },
+  "tags": [
+    {
+      "en": "Review",
+      "zh": "审查"
+    },
+    {
+      "en": "Evidence",
+      "zh": "证据"
+    },
+    {
+      "en": "Approval",
+      "zh": "批准"
+    }
+  ],
+  "quick_inputs": [
+    {
+      "en": "Check the current patch against its approval before handing it to a developer.",
+      "zh": "在交给开发者确认前，核对当前补丁和原批准。"
+    },
+    {
+      "en": "Tell me which evidence changed and whether a new review is needed.",
+      "zh": "说明批准后哪些证据变了，是否需要重新审查。"
+    },
+    {
+      "en": "Identify what blocked this handoff and the next step.",
+      "zh": "指出交接被拦下的原因和下一步要补的证据。"
+    }
+  ],
+  "tools": [
+    {
+      "file": "clauseguard_evidence/tools/review_tool.py",
+      "class": "EvidenceReviewTool",
+      "display_name": {
+        "en": "Check Approval",
+        "zh": "核对批准"
+      },
+      "display_description": {
+        "en": "Read-only evidence consistency check with structured reasons.",
+        "zh": "只读核对批准有效性，返回明确状态和原因。"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "dir": "./skills/review-approval",
+      "mode": "all"
+    }
+  ],
+  "rails": [
+    {
+      "file": "clauseguard_evidence/rails/approval_rail.py",
+      "class": "EvidenceApprovalRail",
+      "display_name": {
+        "en": "Approval check before handoff",
+        "zh": "交接前核对批准"
+      },
+      "display_description": {
+        "en": "Recheck host evidence before a protected tool runs. Block changed, missing or unapproved work.",
+        "zh": "受保护的工具执行前，从宿主读取证据。只有批准仍适用时才允许交接。"
+      }
+    }
+  ]
+}

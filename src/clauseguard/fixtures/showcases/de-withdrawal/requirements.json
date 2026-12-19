@@ -1,0 +1,48 @@
+{
+  "name": "德国民法典 § 356a (4) 电子撤回回执",
+  "version": "§ 356a Abs. 4",
+  "source_url": "https://www.gesetze-im-internet.de/bgb/__356a.html",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "德国民法典 § 356a (4) 电子撤回回执",
+    "version": "§ 356a Abs. 4",
+    "source_url": "https://www.gesetze-im-internet.de/bgb/__356a.html",
+    "text": "# § 356a (4) BGB · 电子撤回回执\n(4) Der Unternehmer hat dem Verbraucher, wenn dieser die Bestätigungsfunktion aktiviert hat, auf einem dauerhaften Datenträger unverzüglich eine Eingangsbestätigung zu übermitteln, die zumindest den Inhalt der Widerrufserklärung nach Absatz 2 sowie das Datum und die Uhrzeit ihres Eingangs enthält.",
+    "sha256": "6f2228dec97ab7496b5c9a17a423beea89cdee8e97f0c8b768e4c557f4693ed2",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "§ 356a (4) BGB · 电子撤回回执",
+        "text": "# § 356a (4) BGB · 电子撤回回执\n(4) Der Unternehmer hat dem Verbraucher, wenn dieser die Bestätigungsfunktion aktiviert hat, auf einem dauerhaften Datenträger unverzüglich eine Eingangsbestätigung zu übermitteln, die zumindest den Inhalt der Widerrufserklärung nach Absatz 2 sowie das Datum und die Uhrzeit ihres Eingangs enthält.",
+        "version": "§ 356a Abs. 4",
+        "source_url": "https://www.gesetze-im-internet.de/bgb/__356a.html",
+        "document_title": "德国民法典 § 356a (4) 电子撤回回执",
+        "line_start": 1,
+        "line_end": 2,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "§ 356a (4) BGB · 电子撤回回执",
+      "text": "# § 356a (4) BGB · 电子撤回回执\n(4) Der Unternehmer hat dem Verbraucher, wenn dieser die Bestätigungsfunktion aktiviert hat, auf einem dauerhaften Datenträger unverzüglich eine Eingangsbestätigung zu übermitteln, die zumindest den Inhalt der Widerrufserklärung nach Absatz 2 sowie das Datum und die Uhrzeit ihres Eingangs enthält.",
+      "version": "§ 356a Abs. 4",
+      "source_url": "https://www.gesetze-im-internet.de/bgb/__356a.html",
+      "document_title": "德国民法典 § 356a (4) 电子撤回回执",
+      "line_start": 1,
+      "line_end": 2,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

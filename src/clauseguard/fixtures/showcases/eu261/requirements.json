@@ -1,0 +1,48 @@
+{
+  "name": "欧盟第 261/2004 号条例 · 航空旅客权利",
+  "version": "欧盟官方公报 L 46 · 2004-02-17",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "欧盟第 261/2004 号条例 · 航空旅客权利",
+    "version": "欧盟官方公报 L 46 · 2004-02-17",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng",
+    "text": "# Article 7 · 第 5 页\nArticle 7\nRight to compensation\n1. Where reference is made to this Article, passengers shall\nreceive compensation amounting to:\n(a) EUR 250 for all flights of 1 500 kilometres or less;\n(b) EUR 400 for all intra-Community flights of more than\n1 500 kilometres, and for all other flights between 1 500\nand 3 500 kilometres;\n(c) EUR 600 for all flights not falling under (a) or (b).\nIn determining the distance, the basis shall be the last destination at which the denial of boarding or cancellation will delay\nthe passenger's arrival after the scheduled time.\n2. When passengers are offered re-routing to their final\ndestination on an alternative flight pursuant to Article 8, the\narrival time of which does not exceed the scheduled arrival\ntime of the flight originally booked\n(a) by two hours, in respect of all flights of 1 500 kilometres\nor less; or\n(b) by three hours, in respect of all intra-Community flights of\nmore than 1 500 kilometres and for all other flights\nbetween 1 500 and 3 500 kilometres; or\n(c) by four hours, in respect of all flights not falling under (a)\nor (b),\nthe operating air carrier may reduce the compensation\nprovided for in paragraph 1 by 50 %.\n3. The compensation referred to in paragraph 1 shall be\npaid in cash, by electronic bank transfer, bank orders or bank\ncheques or, with the signed agreement of the passenger, in\ntravel vouchers and/or other services.\n4. The distances given in paragraphs 1 and 2 shall be\nmeasured by the great circle route method.",
+    "sha256": "7a8c931452014763fe07bb682b1c625a91d80901eddadea0b6c9954b5141e1b4",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "Article 7 · 第 5 页",
+        "text": "# Article 7 · 第 5 页\nArticle 7\nRight to compensation\n1. Where reference is made to this Article, passengers shall\nreceive compensation amounting to:\n(a) EUR 250 for all flights of 1 500 kilometres or less;\n(b) EUR 400 for all intra-Community flights of more than\n1 500 kilometres, and for all other flights between 1 500\nand 3 500 kilometres;\n(c) EUR 600 for all flights not falling under (a) or (b).\nIn determining the distance, the basis shall be the last destination at which the denial of boarding or cancellation will delay\nthe passenger's arrival after the scheduled time.\n2. When passengers are offered re-routing to their final\ndestination on an alternative flight pursuant to Article 8, the\narrival time of which does not exceed the scheduled arrival\ntime of the flight originally booked\n(a) by two hours, in respect of all flights of 1 500 kilometres\nor less; or\n(b) by three hours, in respect of all intra-Community flights of\nmore than 1 500 kilometres and for all other flights\nbetween 1 500 and 3 500 kilometres; or\n(c) by four hours, in respect of all flights not falling under (a)\nor (b),\nthe operating air carrier may reduce the compensation\nprovided for in paragraph 1 by 50 %.\n3. The compensation referred to in paragraph 1 shall be\npaid in cash, by electronic bank transfer, bank orders or bank\ncheques or, with the signed agreement of the passenger, in\ntravel vouchers and/or other services.\n4. The distances given in paragraphs 1 and 2 shall be\nmeasured by the great circle route method.",
+        "version": "欧盟官方公报 L 46 · 2004-02-17",
+        "source_url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng",
+        "document_title": "欧盟第 261/2004 号条例 · 航空旅客权利",
+        "line_start": 1,
+        "line_end": 31,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "Article 7 · 第 5 页",
+      "text": "# Article 7 · 第 5 页\nArticle 7\nRight to compensation\n1. Where reference is made to this Article, passengers shall\nreceive compensation amounting to:\n(a) EUR 250 for all flights of 1 500 kilometres or less;\n(b) EUR 400 for all intra-Community flights of more than\n1 500 kilometres, and for all other flights between 1 500\nand 3 500 kilometres;\n(c) EUR 600 for all flights not falling under (a) or (b).\nIn determining the distance, the basis shall be the last destination at which the denial of boarding or cancellation will delay\nthe passenger's arrival after the scheduled time.\n2. When passengers are offered re-routing to their final\ndestination on an alternative flight pursuant to Article 8, the\narrival time of which does not exceed the scheduled arrival\ntime of the flight originally booked\n(a) by two hours, in respect of all flights of 1 500 kilometres\nor less; or\n(b) by three hours, in respect of all intra-Community flights of\nmore than 1 500 kilometres and for all other flights\nbetween 1 500 and 3 500 kilometres; or\n(c) by four hours, in respect of all flights not falling under (a)\nor (b),\nthe operating air carrier may reduce the compensation\nprovided for in paragraph 1 by 50 %.\n3. The compensation referred to in paragraph 1 shall be\npaid in cash, by electronic bank transfer, bank orders or bank\ncheques or, with the signed agreement of the passenger, in\ntravel vouchers and/or other services.\n4. The distances given in paragraphs 1 and 2 shall be\nmeasured by the great circle route method.",
+      "version": "欧盟官方公报 L 46 · 2004-02-17",
+      "source_url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng",
+      "document_title": "欧盟第 261/2004 号条例 · 航空旅客权利",
+      "line_start": 1,
+      "line_end": 31,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "比利时企业开票 · Peppol BIS Billing 3.0",
+  "version": "May 2026 Release",
+  "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "比利时企业开票 · Peppol BIS Billing 3.0",
+    "version": "May 2026 Release",
+    "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+    "text": "# 比利时联邦政府 · 2026 年起的国内 B2B 开票范围\nAs from 1 January 2026, structured electronic invoicing will be compulsory for nearly all transactions between Belgian enterprises liable to VAT (B2B).\n\nhttps://einvoice.belgium.be/en/article/when-e-invoicing-mandatory\n\n# Peppol BIS Billing 3.0 · BR-CO-16 应付金额关系\nAmount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114).\n\nBT-113 · PrepaidAmount: The sum of amounts which have been paid in advance.\nBT-115 · PayableAmount: The outstanding amount that is requested to be paid.\n\nhttps://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PrepaidAmount/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PayableAmount/",
+    "sha256": "844a9b77b1f2b0fe2a9b038473036ba77d1af448473ad06d7378df5e9a70919c",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "比利时联邦政府 · 2026 年起的国内 B2B 开票范围",
+        "text": "# 比利时联邦政府 · 2026 年起的国内 B2B 开票范围\nAs from 1 January 2026, structured electronic invoicing will be compulsory for nearly all transactions between Belgian enterprises liable to VAT (B2B).\n\nhttps://einvoice.belgium.be/en/article/when-e-invoicing-mandatory",
+        "version": "May 2026 Release",
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+        "document_title": "比利时企业开票 · Peppol BIS Billing 3.0",
+        "line_start": 1,
+        "line_end": 5,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-002",
+        "title": "Peppol BIS Billing 3.0 · BR-CO-16 应付金额关系",
+        "text": "# Peppol BIS Billing 3.0 · BR-CO-16 应付金额关系\nAmount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114).\n\nBT-113 · PrepaidAmount: The sum of amounts which have been paid in advance.\nBT-115 · PayableAmount: The outstanding amount that is requested to be paid.\n\nhttps://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PrepaidAmount/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PayableAmount/",
+        "version": "May 2026 Release",
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+        "document_title": "比利时企业开票 · Peppol BIS Billing 3.0",
+        "line_start": 6,
+        "line_end": 14,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "比利时联邦政府 · 2026 年起的国内 B2B 开票范围",
+      "text": "# 比利时联邦政府 · 2026 年起的国内 B2B 开票范围\nAs from 1 January 2026, structured electronic invoicing will be compulsory for nearly all transactions between Belgian enterprises liable to VAT (B2B).\n\nhttps://einvoice.belgium.be/en/article/when-e-invoicing-mandatory",
+      "version": "May 2026 Release",
+      "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+      "document_title": "比利时企业开票 · Peppol BIS Billing 3.0",
+      "line_start": 1,
+      "line_end": 5,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-002",
+      "title": "Peppol BIS Billing 3.0 · BR-CO-16 应付金额关系",
+      "text": "# Peppol BIS Billing 3.0 · BR-CO-16 应付金额关系\nAmount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114).\n\nBT-113 · PrepaidAmount: The sum of amounts which have been paid in advance.\nBT-115 · PayableAmount: The outstanding amount that is requested to be paid.\n\nhttps://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PrepaidAmount/\nhttps://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/cac-LegalMonetaryTotal/cbc-PayableAmount/",
+      "version": "May 2026 Release",
+      "source_url": "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/",
+      "document_title": "比利时企业开票 · Peppol BIS Billing 3.0",
+      "line_start": 6,
+      "line_end": 14,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

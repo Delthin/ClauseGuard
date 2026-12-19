@@ -1,0 +1,92 @@
+{
+  "name": "RFC 6901 — JSON Pointer",
+  "version": "April 2013",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+  "license": "用户提供的版本化原文",
+  "requirements": [],
+  "document": {
+    "title": "RFC 6901 — JSON Pointer",
+    "version": "April 2013",
+    "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+    "text": "# RFC 6901 §3 Syntax\nA JSON Pointer is a Unicode string (see [RFC4627], Section 3)\n   containing a sequence of zero or more reference tokens, each prefixed\n   by a '/' (%x2F) character.\n\n   Because the characters '~' (%x7E) and '/' (%x2F) have special\n   meanings in JSON Pointer, '~' needs to be encoded as '~0' and '/'\n   needs to be encoded as '~1' when these characters appear in a\n   reference token.\n\n\n\n\n\n\n\n\n\n\n\n\n\n   The ABNF syntax of a JSON Pointer is:\n\n      json-pointer    = *( \"/\" reference-token )\n      reference-token = *( unescaped / escaped )\n      unescaped       = %x00-2E / %x30-7D / %x7F-10FFFF\n         ; %x2F ('/') and %x7E ('~') are excluded from 'unescaped'\n      escaped         = \"~\" ( \"0\" / \"1\" )\n        ; representing '~' and '/', respectively\n\n   It is an error condition if a JSON Pointer value does not conform to\n   this syntax (see Section 7).\n\n# RFC 6901 §4 Evaluation\n4.  Evaluation\n\n   Evaluation of a JSON Pointer begins with a reference to the root\n   value of a JSON document and completes with a reference to some value\n   within the document.  Each reference token in the JSON Pointer is\n   evaluated sequentially.\n\n   Evaluation of each reference token begins by decoding any escaped\n   character sequence.  This is performed by first transforming any\n   occurrence of the sequence '~1' to '/', and then transforming any\n   occurrence of the sequence '~0' to '~'.  By performing the\n   substitutions in this order, an implementation avoids the error of\n   turning '~01' first into '~1' and then into '/', which would be\n   incorrect (the string '~01' correctly becomes '~1' after\n   transformation).\n\n   The reference token then modifies which value is referenced according\n   to the following scheme:\n\n   o  If the currently referenced value is a JSON object, the new\n      referenced value is the object member with the name identified by\n      the reference token.  The member name is equal to the token if it\n      has the same number of Unicode characters as the token and their\n      code points are byte-by-byte equal.  No Unicode character\n      normalization is performed.  If a referenced member name is not\n      unique in an object, the member that is referenced is undefined,\n      and evaluation fails (see below).\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n   o  If the currently referenced value is a JSON array, the reference\n      token MUST contain either:\n\n      *  characters comprised of digits (see ABNF below; note that\n         leading zeros are not allowed) that represent an unsigned\n         base-10 integer value, making the new referenced value the\n         array element with the zero-based index identified by the\n         token, or\n\n      *  exactly the single character \"-\", making the new referenced\n         value the (nonexistent) member after the last array element.\n\n   The ABNF syntax for array indices is:\n\n   array-index = %x30 / ( %x31-39 *(%x30-39) )\n                 ; \"0\", or digits without a leading \"0\"\n\n   Implementations will evaluate each reference token against the\n   document's contents and will raise an error condition if it fails to\n   resolve a concrete value for any of the JSON pointer's reference\n   tokens.  For example, if an array is referenced with a non-numeric\n   token, an error condition will be raised.  See Section 7 for details.\n\n   Note that the use of the \"-\" character to index an array will always\n   result in such an error condition because by definition it refers to\n   a nonexistent array element.  Thus, applications of JSON Pointer need\n   to specify how that character is to be handled, if it is to be\n   useful.\n\n# RFC 6901 §7 Error Handling\n#/%20        7\n    #/m~0n       8\n\n7.  Error Handling\n\n   In the event of an error condition, evaluation of the JSON Pointer\n   fails to complete.\n\n   Error conditions include, but are not limited to:\n\n   o  Invalid pointer syntax\n\n   o  A pointer that references a nonexistent value\n\n   This specification does not define how errors are handled.  An\n   application of JSON Pointer SHOULD specify the impact and handling of\n",
+    "sha256": "41a919ca976c12de188cbbbfd9217da126807aae066ea06f5f148604300013ee",
+    "requirements": [
+      {
+        "id": "DOC-001",
+        "title": "RFC 6901 §3 Syntax",
+        "text": "# RFC 6901 §3 Syntax\nA JSON Pointer is a Unicode string (see [RFC4627], Section 3)\n   containing a sequence of zero or more reference tokens, each prefixed\n   by a '/' (%x2F) character.\n\n   Because the characters '~' (%x7E) and '/' (%x2F) have special\n   meanings in JSON Pointer, '~' needs to be encoded as '~0' and '/'\n   needs to be encoded as '~1' when these characters appear in a\n   reference token.\n\n\n\n\n\n\n\n\n\n\n\n\n\n   The ABNF syntax of a JSON Pointer is:\n\n      json-pointer    = *( \"/\" reference-token )\n      reference-token = *( unescaped / escaped )\n      unescaped       = %x00-2E / %x30-7D / %x7F-10FFFF\n         ; %x2F ('/') and %x7E ('~') are excluded from 'unescaped'\n      escaped         = \"~\" ( \"0\" / \"1\" )\n        ; representing '~' and '/', respectively\n\n   It is an error condition if a JSON Pointer value does not conform to\n   this syntax (see Section 7).",
+        "version": "April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+        "document_title": "RFC 6901 — JSON Pointer",
+        "line_start": 1,
+        "line_end": 34,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-002",
+        "title": "RFC 6901 §4 Evaluation",
+        "text": "# RFC 6901 §4 Evaluation\n4.  Evaluation\n\n   Evaluation of a JSON Pointer begins with a reference to the root\n   value of a JSON document and completes with a reference to some value\n   within the document.  Each reference token in the JSON Pointer is\n   evaluated sequentially.\n\n   Evaluation of each reference token begins by decoding any escaped\n   character sequence.  This is performed by first transforming any\n   occurrence of the sequence '~1' to '/', and then transforming any\n   occurrence of the sequence '~0' to '~'.  By performing the\n   substitutions in this order, an implementation avoids the error of\n   turning '~01' first into '~1' and then into '/', which would be\n   incorrect (the string '~01' correctly becomes '~1' after\n   transformation).\n\n   The reference token then modifies which value is referenced according\n   to the following scheme:\n\n   o  If the currently referenced value is a JSON object, the new\n      referenced value is the object member with the name identified by\n      the reference token.  The member name is equal to the token if it\n      has the same number of Unicode characters as the token and their\n      code points are byte-by-byte equal.  No Unicode character\n      normalization is performed.  If a referenced member name is not\n      unique in an object, the member that is referenced is undefined,\n      and evaluation fails (see below).\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n   o  If the currently referenced value is a JSON array, the reference\n      token MUST contain either:\n\n      *  characters comprised of digits (see ABNF below; note that\n         leading zeros are not allowed) that represent an unsigned\n         base-10 integer value, making the new referenced value the\n         array element with the zero-based index identified by the\n         token, or\n\n      *  exactly the single character \"-\", making the new referenced\n         value the (nonexistent) member after the last array element.\n\n   The ABNF syntax for array indices is:\n\n   array-index = %x30 / ( %x31-39 *(%x30-39) )\n                 ; \"0\", or digits without a leading \"0\"\n\n   Implementations will evaluate each reference token against the\n   document's contents and will raise an error condition if it fails to\n   resolve a concrete value for any of the JSON pointer's reference\n   tokens.  For example, if an array is referenced with a non-numeric\n   token, an error condition will be raised.  See Section 7 for details.\n\n   Note that the use of the \"-\" character to index an array will always\n   result in such an error condition because by definition it refers to\n   a nonexistent array element.  Thus, applications of JSON Pointer need\n   to specify how that character is to be handled, if it is to be\n   useful.",
+        "version": "April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+        "document_title": "RFC 6901 — JSON Pointer",
+        "line_start": 35,
+        "line_end": 105,
+        "classification": "source_review"
+      },
+      {
+        "id": "DOC-003",
+        "title": "RFC 6901 §7 Error Handling",
+        "text": "# RFC 6901 §7 Error Handling\n#/%20        7\n    #/m~0n       8\n\n7.  Error Handling\n\n   In the event of an error condition, evaluation of the JSON Pointer\n   fails to complete.\n\n   Error conditions include, but are not limited to:\n\n   o  Invalid pointer syntax\n\n   o  A pointer that references a nonexistent value\n\n   This specification does not define how errors are handled.  An\n   application of JSON Pointer SHOULD specify the impact and handling of",
+        "version": "April 2013",
+        "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+        "document_title": "RFC 6901 — JSON Pointer",
+        "line_start": 106,
+        "line_end": 122,
+        "classification": "source_review"
+      }
+    ],
+    "parser_version": 3
+  },
+  "review_requirements": [
+    {
+      "id": "DOC-001",
+      "title": "RFC 6901 §3 Syntax",
+      "text": "# RFC 6901 §3 Syntax\nA JSON Pointer is a Unicode string (see [RFC4627], Section 3)\n   containing a sequence of zero or more reference tokens, each prefixed\n   by a '/' (%x2F) character.\n\n   Because the characters '~' (%x7E) and '/' (%x2F) have special\n   meanings in JSON Pointer, '~' needs to be encoded as '~0' and '/'\n   needs to be encoded as '~1' when these characters appear in a\n   reference token.\n\n\n\n\n\n\n\n\n\n\n\n\n\n   The ABNF syntax of a JSON Pointer is:\n\n      json-pointer    = *( \"/\" reference-token )\n      reference-token = *( unescaped / escaped )\n      unescaped       = %x00-2E / %x30-7D / %x7F-10FFFF\n         ; %x2F ('/') and %x7E ('~') are excluded from 'unescaped'\n      escaped         = \"~\" ( \"0\" / \"1\" )\n        ; representing '~' and '/', respectively\n\n   It is an error condition if a JSON Pointer value does not conform to\n   this syntax (see Section 7).",
+      "version": "April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+      "document_title": "RFC 6901 — JSON Pointer",
+      "line_start": 1,
+      "line_end": 34,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-002",
+      "title": "RFC 6901 §4 Evaluation",
+      "text": "# RFC 6901 §4 Evaluation\n4.  Evaluation\n\n   Evaluation of a JSON Pointer begins with a reference to the root\n   value of a JSON document and completes with a reference to some value\n   within the document.  Each reference token in the JSON Pointer is\n   evaluated sequentially.\n\n   Evaluation of each reference token begins by decoding any escaped\n   character sequence.  This is performed by first transforming any\n   occurrence of the sequence '~1' to '/', and then transforming any\n   occurrence of the sequence '~0' to '~'.  By performing the\n   substitutions in this order, an implementation avoids the error of\n   turning '~01' first into '~1' and then into '/', which would be\n   incorrect (the string '~01' correctly becomes '~1' after\n   transformation).\n\n   The reference token then modifies which value is referenced according\n   to the following scheme:\n\n   o  If the currently referenced value is a JSON object, the new\n      referenced value is the object member with the name identified by\n      the reference token.  The member name is equal to the token if it\n      has the same number of Unicode characters as the token and their\n      code points are byte-by-byte equal.  No Unicode character\n      normalization is performed.  If a referenced member name is not\n      unique in an object, the member that is referenced is undefined,\n      and evaluation fails (see below).\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n   o  If the currently referenced value is a JSON array, the reference\n      token MUST contain either:\n\n      *  characters comprised of digits (see ABNF below; note that\n         leading zeros are not allowed) that represent an unsigned\n         base-10 integer value, making the new referenced value the\n         array element with the zero-based index identified by the\n         token, or\n\n      *  exactly the single character \"-\", making the new referenced\n         value the (nonexistent) member after the last array element.\n\n   The ABNF syntax for array indices is:\n\n   array-index = %x30 / ( %x31-39 *(%x30-39) )\n                 ; \"0\", or digits without a leading \"0\"\n\n   Implementations will evaluate each reference token against the\n   document's contents and will raise an error condition if it fails to\n   resolve a concrete value for any of the JSON pointer's reference\n   tokens.  For example, if an array is referenced with a non-numeric\n   token, an error condition will be raised.  See Section 7 for details.\n\n   Note that the use of the \"-\" character to index an array will always\n   result in such an error condition because by definition it refers to\n   a nonexistent array element.  Thus, applications of JSON Pointer need\n   to specify how that character is to be handled, if it is to be\n   useful.",
+      "version": "April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+      "document_title": "RFC 6901 — JSON Pointer",
+      "line_start": 35,
+      "line_end": 105,
+      "classification": "source_review"
+    },
+    {
+      "id": "DOC-003",
+      "title": "RFC 6901 §7 Error Handling",
+      "text": "# RFC 6901 §7 Error Handling\n#/%20        7\n    #/m~0n       8\n\n7.  Error Handling\n\n   In the event of an error condition, evaluation of the JSON Pointer\n   fails to complete.\n\n   Error conditions include, but are not limited to:\n\n   o  Invalid pointer syntax\n\n   o  A pointer that references a nonexistent value\n\n   This specification does not define how errors are handled.  An\n   application of JSON Pointer SHOULD specify the impact and handling of",
+      "version": "April 2013",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc6901",
+      "document_title": "RFC 6901 — JSON Pointer",
+      "line_start": 106,
+      "line_end": 122,
+      "classification": "source_review"
+    }
+  ],
+  "evidence_needed": [],
+  "assessment_plan": {
+    "automatic": [],
+    "needs_evidence": [],
+    "scenario": "",
+    "boundary": "依据原始条款静态追踪源码、接口、构建与配置。独立 Agent 复核源码与补丁；仅在明确配置项目测试时执行代码。运行状态、部署事实及法律适用性保留人工复核。"
+  }
+}

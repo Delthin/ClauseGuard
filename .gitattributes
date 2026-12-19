@@ -1,0 +1,2 @@
+# Generated evidence is preserved byte-for-byte.
+src/clauseguard/fixtures/recordings/** -whitespace

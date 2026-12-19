@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "mdn-form",
+  "name": "MDN 公开表单 · 无障碍审查",
+  "description": "审阅 MDN learning-area 固定版本的单个表单页面，保留真实上游路径、许可及法条适用场景。",
+  "task": "审查所选公开项目文件是否符合 standard.json 中的技术条款，并区分法规部署场景与技术检查结论。自行阅读源码、判断适用性，必要时生成修改和有价值的 Python 标准库回归测试并运行。保留原有控件的类型、name、可见提示文字和表单提交行为。零发现合法；实际失败和证据不足须保留。",
+  "repository": {
+    "name": "MDN learning-area · accessibility/html/bad-form.html",
+    "url": "https://github.com/mdn/learning-area",
+    "commit": "21973263ba859ff3477919087b488157f9d618a6",
+    "license": "CC0-1.0",
+    "teaching_project": true,
+    "kind": "pinned_public_repository_subset"
+  },
+  "source_root": "source",
+  "files": {
+    "accessibility/html/bad-form.html": "21b394e4f882c8a6fc4c59b680211ee4e6b11b293074be3fc4a100b9db8efa05"
+  },
+  "protected_tests": [],
+  "standard": "requirements.json",
+  "verification": {
+    "profile": "html-form-labels",
+    "targets": {
+      "accessibility/html/bad-form.html": {
+        "name": "Enter your name:",
+        "age": "Enter your age:"
+      }
+    }
+  }
+}

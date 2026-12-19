@@ -1,0 +1,3330 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多智能体代码合规审查与修复报告 · ClauseGuard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230F4C3A'/%3E%3Cpath d='M18 6.5 28 10.2v7.2c0 6.2-4.2 10.6-10 12.6-5.8-2-10-6.4-10-12.6v-7.2L18 6.5Z' fill='none' stroke='%23EAF3EF' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='m13.5 18 3.1 3.1 6.2-6.6' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --accent: #0F4C3A;
+    --accent-hover: #0A382B;
+    --accent-mid: #1B6B53;
+    --accent-wash: #EAF3EF;
+    --accent-tint: #F2F8F5;
+    --accent-border: #BDD6CB;
+
+    --canvas: #F4F6F5;
+    --paper: #EEF2F0;
+    --panel: #FFFFFF;
+    --line: #DFE6E2;
+    --line-strong: #C5D0CA;
+
+    --ink-950: #101916;
+    --ink-900: #16221E;
+    --ink-700: #2C3E38;
+    --text: #101916;
+    --text-2: #3E4E48;
+    --text-3: #5A6B64;
+
+    --ok: #126A46; --ok-wash: #E7F5ED; --ok-border: #AFDBC3;
+    --warn: #945200; --warn-wash: #FDF3E2; --warn-border: #E8CAA0;
+    --bad: #B42318; --bad-wash: #FEECEB; --bad-border: #F2B8B3;
+
+    --font-ui: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--canvas); }
+  body {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { color: var(--accent-hover); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* 桌面双栏出版布局：左侧粘性目录 + 右侧独立审计报告纸面 */
+  .report-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 20px;
+  }
+  .toc-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--text);
+  }
+  .toc-brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; display: block; line-height: 1.2; }
+  .toc-brand-sub { font-size: 12px; color: var(--text-3); display: block; }
+  .toc-nav { display: grid; gap: 3px; }
+  .toc-nav a {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 6px 9px;
+    border-radius: 6px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .toc-nav a:hover { background: var(--accent-wash); color: var(--accent); }
+  .toc-foot {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--text-3);
+    line-height: 1.55;
+  }
+
+  .doc {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 0 0 14px 14px;
+    padding: 36px 40px 48px;
+    box-shadow: 0 1px 3px rgba(16, 25, 22, 0.05);
+    counter-reset: sec finding;
+  }
+
+  /* 报告眉头 */
+  .doc-head {
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .doc-head-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .doc-head h1 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .doc-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: 5px;
+    padding: 3px 9px;
+    background: var(--accent-wash);
+  }
+  .stamp.st-outcome-ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-wash); }
+  .stamp.st-outcome-bad { color: var(--bad); border-color: var(--bad-border); background: var(--bad-wash); }
+  .stamp.st-outcome-warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-wash); }
+  .stamp.st-neutral { color: var(--text-2); border-color: var(--line-strong); background: var(--canvas); }
+
+  .doc-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    font-size: 13px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 18px;
+  }
+  .doc-meta > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .doc-meta dt { color: var(--text-3); font-weight: 500; }
+  .doc-meta dd { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+
+  /* 失败提示 */
+  .fail-box { border-color: var(--bad-border); background: var(--bad-wash); margin-bottom: 28px; }
+  .fail-box .box-t { color: var(--bad); }
+
+  /* 章节 */
+  .sec { margin-bottom: 36px; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 24px; }
+  .sec h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.015em;
+    border-bottom: 1px solid var(--line-strong);
+    padding-bottom: 9px;
+    margin-bottom: 16px;
+    counter-increment: sec;
+  }
+  .sec h2::before {
+    content: counter(sec, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 10px;
+  }
+  .sec.appendix h2::before { content: none; }
+  .sec h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .sec h3.sub { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 16px 0 8px; }
+  .sec h3.sub.mono { font-family: var(--font-mono); color: var(--accent); }
+  .sec h4 { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 14px 0 7px; }
+  .sec p { margin-bottom: 10px; max-width: 68ch; }
+  .sec ul { padding-left: 0; list-style: none; display: grid; gap: 5px; margin-bottom: 10px; }
+  .sec ul li { padding-left: 16px; position: relative; color: var(--text-2); }
+  .sec ul li::before { content: "·"; position: absolute; left: 3px; color: var(--accent); font-weight: 700; }
+
+  .note { font-size: 13.5px; color: var(--text-2); }
+  .box {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 13px 16px;
+    font-size: 13.5px;
+    background: var(--canvas);
+    margin: 10px 0;
+  }
+  .box-t { font-weight: 700; color: var(--accent); display: block; margin-bottom: 4px; }
+  .agent-note {
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+    border-left: 3.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .agent-note > :last-child { margin-bottom: 0; }
+  .agent-note h2::before { content: none; }
+  .agent-note h2 { counter-increment: none; border-bottom: none; padding-bottom: 0; margin-bottom: 6px; font-size: 15px; }
+
+  /* 精密 KPI 读数账簿 */
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--line);
+    gap: 1px;
+    margin-bottom: 14px;
+  }
+  .readout > div { padding: 12px 15px; background: var(--panel); }
+  .readout dt { font-size: 12.5px; color: var(--text-3); margin-bottom: 3px; }
+  .readout dd { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--accent); line-height: 1.25; }
+
+  /* 状态徽章 */
+  .tchip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 2px 8px;
+    color: var(--text-2);
+    background: var(--canvas);
+    white-space: nowrap;
+  }
+  .t-ok   { color: var(--ok);   border-color: var(--ok-border);   background: var(--ok-wash); }
+  .t-warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-wash); }
+  .t-bad  { color: var(--bad);  border-color: var(--bad-border);  background: var(--bad-wash); }
+  .t-ink  { color: var(--accent); border-color: var(--accent-border); background: var(--accent-wash); }
+  .t-off  { color: var(--text-3); }
+
+  /* 条款块：深松绿左边界 */
+  .req-block {
+    background: var(--accent-tint);
+    border: 1px solid var(--accent-border);
+    border-left: 3.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 13px 16px;
+    margin-bottom: 12px;
+  }
+  .req-id {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--panel);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 1px 7px;
+  }
+  .f-basis { display: block; font-size: 13px; color: var(--text-2); margin-top: 3px; }
+  .req-block .req-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .req-block .req-title { font-weight: 700; font-size: 15px; color: var(--text); }
+  .req-block .req-sum { font-size: 13.5px; color: var(--text-2); margin-bottom: 6px; }
+  details.orig { margin-top: 6px; }
+  details.orig summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 600; }
+  details.orig p { font-size: 13.5px; color: var(--text-2); margin-top: 8px; line-height: 1.7; background: var(--panel); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); }
+  .req-src { font-size: 12.5px; margin-top: 6px; color: var(--text-3); }
+
+  /* 发现块 */
+  .finding {
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+    background: var(--panel);
+    counter-increment: finding;
+  }
+  .f-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .f-title { font-size: 17px; font-weight: 700; line-height: 1.45; margin-bottom: 12px; color: var(--text); }
+  .f-meta {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .f-meta > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .f-meta dt { color: var(--text-3); }
+  .f-meta dd { min-width: 0; overflow-wrap: anywhere; }
+
+  /* 代码与补丁 */
+  .code {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #FAFBFB;
+    overflow-x: auto;
+    padding: 8px 0;
+    margin: 8px 0 12px;
+  }
+  .cl, .dl { display: flex; white-space: pre; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65; }
+  .cl .ln {
+    flex: none;
+    width: 52px;
+    text-align: right;
+    padding: 0 12px;
+    color: var(--text-3);
+    border-right: 1px solid var(--line);
+    margin-right: 12px;
+    user-select: none;
+  }
+  .cl .lc, .dl .lc { padding: 0 14px 0 0; min-width: 100%; }
+  .dl .lc { padding-left: 14px; }
+  .patch {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    overflow-x: auto;
+    background: var(--panel);
+    padding: 8px 0;
+    margin: 8px 0 12px;
+  }
+  .dl.d-a { background: #E7F6EC; } .dl.d-a .lc { color: #0C4E32; }
+  .dl.d-d { background: #FDECEC; } .dl.d-d .lc { color: #8F1D14; }
+  .dl.d-m { background: var(--accent-tint); } .dl.d-m .lc { color: var(--accent); font-weight: 600; }
+  .dl.d-h .lc { color: var(--text-3); }
+
+  .flow { list-style: none; display: grid; gap: 6px; margin: 8px 0 12px; }
+  .flow li { display: flex; gap: 10px; align-items: baseline; padding-left: 0; }
+  .flow li::before { content: none; }
+  .flow .stamp { flex: none; font-size: 11px; padding: 1px 6px; }
+  .flow .ft { font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+  /* 独立验收对照 */
+  .acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 14px; }
+  .acc-card { border: 1px solid var(--line-strong); border-radius: 9px; padding: 14px 16px; min-width: 0; background: var(--canvas); }
+  .acc-card.is-pass { border-color: var(--ok-border); background: var(--ok-wash); }
+  .acc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .acc-label { font-weight: 700; color: var(--text); font-size: 14px; }
+  .acc-card.is-pass .acc-label { color: var(--ok); }
+  .acc-num { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--accent); }
+  .acc-card.is-pass .acc-num { color: var(--ok); }
+  .acc-empty { font-size: 13px; color: var(--text-3); }
+  .acc-checks { margin-top: 8px; display: grid; gap: 5px; }
+  .acc-check { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; padding-top: 4px; border-top: 1px solid rgba(16, 25, 22, 0.08); }
+  .acc-check .ac-name { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; min-width: 0; }
+  details.acc-log { margin-top: 8px; }
+  details.acc-log summary { cursor: pointer; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  details.acc-log .log { margin-top: 6px; max-height: 240px; }
+
+  /* 命令与条款折叠记录 */
+  details.cmd-rec {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    background: var(--canvas);
+  }
+  details.cmd-rec[open] { background: var(--panel); }
+  details.cmd-rec summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    color: var(--text);
+  }
+  details.cmd-rec summary .cmd-id { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); flex: none; }
+  details.cmd-rec summary .cmd-args { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; min-width: 0; }
+  details.cmd-rec .log { margin-top: 10px; }
+  details.cmd-rec .log-err { border-color: var(--bad-border); background: #FDF6F5; }
+
+  /* 表格 */
+  .tablewrap { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+  table.data, .agent-note table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); }
+  .agent-note th, .agent-note td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--accent-border); }
+  .agent-note table { margin: 12px 0; min-width: 520px; }
+  table.data th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: var(--canvas);
+    border-bottom: 1px solid var(--line-strong);
+    padding: 8px 10px;
+  }
+  table.data td { border-bottom: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+  table.data tr:last-child td { border-bottom: none; }
+
+  .log {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text-2);
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 11px 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 6px 0 10px;
+  }
+  .sha { font-family: var(--font-mono); font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; margin-top: -2px; }
+
+  .doc-foot {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 16px;
+    margin-top: 28px;
+    font-size: 12.5px;
+    color: var(--text-3);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1020px) {
+    .report-shell { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 48px; }
+    .toc { position: static; }
+    .toc-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toc-foot { display: none; }
+    .doc { padding: 26px 22px 36px; }
+  }
+
+  @media (max-width: 680px) {
+    .doc-meta { grid-template-columns: minmax(0, 1fr); }
+    .acc-grid { grid-template-columns: minmax(0, 1fr); }
+    .finding { padding: 16px; }
+    body { font-size: 14.5px; }
+  }
+
+  @media print {
+    @page { margin: 14mm 12mm; }
+    html, body { background: #FFFFFF; font-size: 12px; }
+    .report-shell { display: block; max-width: none; padding: 0; }
+    .toc { display: none !important; }
+    .doc { border: none; border-top: 3px solid var(--accent); border-radius: 0; box-shadow: none; padding: 12px 0 0; }
+    .sec, .finding { break-inside: auto; }
+    .finding .f-head, .f-meta, .code, .patch, .log, .readout, .box, .req-block, .acc-card, details.cmd-rec { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+    details.orig, details.acc-log, details.cmd-rec { display: block; }
+    .cl, .dl { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cl .lc, .dl .lc { min-width: 0; }
+    .code, .patch, .agent-note { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+
+
+
+
+
+
+
+<div class="report-shell">
+  <aside class="toc" aria-label="报告目录">
+    <a class="toc-brand" href="#doc-top">
+      <svg viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0F4C3A"/>
+        <path d="M16 5.8 24.8 9v6.4c0 5.5-3.7 9.4-8.8 11.2-5.1-1.8-8.8-5.7-8.8-11.2V9L16 5.8Z" stroke="#CFE3DA" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="m12 16.2 2.7 2.7 5.5-5.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>
+        <span class="toc-brand-name">ClauseGuard</span>
+        <span class="toc-brand-sub">独立证据审计报告</span>
+      </span>
+    </a>
+    <nav class="toc-nav">
+      <a href="#sec-summary">结果概要</a>
+      <a href="#audit-basis">审查依据</a>
+      <a href="#legal-context">法规适用场景</a>
+      
+      <a href="#sec-findings">发现明细（2）</a>
+      <a href="#sec-changes">源码变更</a>
+      <a href="#sec-independent">独立验收</a>
+      
+      <a href="#sec-collab">四角色协作分工</a>
+      <a href="#sec-verification">验证记录</a>
+      <a href="#sec-scope">审查范围</a>
+      <a href="#sec-agent-summary">执行说明</a>
+      <a href="#sec-timeline">附：执行轨迹</a>
+      <a href="#sec-commands">附：命令记录</a>
+    </nav>
+    <p class="toc-foot">模型叙述与宿主独立验收分列保存。本文件自包含所有样式，支持离线阅读与打印归档。</p>
+  </aside>
+
+  <article class="doc" id="doc-top">
+    
+    <header class="doc-head">
+      <div class="doc-head-top">
+        <h1>多智能体代码合规审查与修复报告</h1>
+      </div>
+
+      
+      <div class="doc-badges">
+        
+        <span class="stamp st-outcome-ok">技术检查 · 已验证</span>
+        
+        
+        <span class="stamp st-neutral">实时模型决策</span>
+        
+        
+        <span class="stamp st-neutral">案例 · mdn-form</span>
+        
+        
+        <span class="stamp st-neutral">glm-5.3-flash</span>
+        
+        
+        <span class="stamp">多智能体协作 · 4 角色</span>
+        
+      </div>
+
+      
+      
+      <dl class="doc-meta">
+        <div><dt>生成时间</dt><dd class="mono">2026-11-27T16:04:04.958769+00:00</dd></div>
+        <div><dt>审查仓库</dt><dd><a href="https://github.com/mdn/learning-area" rel="noopener noreferrer">MDN 公开表单 · 无障碍审查</a>（CC0-1.0）
+        </dd></div>
+        <div><dt>代码提交</dt><dd class="mono">21973263ba859ff3477919087b488157f9d618a6</dd></div>
+        <div><dt>源码来源</dt><dd>未提供</dd></div>
+        <div><dt>审查文件</dt><dd>1</dd></div>
+        <div><dt>参考标准</dt><dd>
+          WCAG 2.1 (W3C Recommendation 2018-06-05) · <a href="https://www.w3.org/TR/2018/REC-WCAG21-20180605/" rel="noopener noreferrer">官方出处</a>
+        </dd></div>
+        <div><dt>标准版本</dt><dd class="mono">未提供</dd></div>
+        <div><dt>执行引擎</dt><dd>openJiuwen Core 0.1.19.post2 · 工具调用 53 次
+              · 智能体已正常结束</dd></div>
+      </dl>
+    </header>
+
+    
+    
+
+    
+    
+    <section class="sec" id="sec-summary">
+      <h2>结果概要</h2>
+      <dl class="readout">
+        <div><dt>发现</dt><dd>2</dd></div>
+        
+        <div><dt>变更文件</dt><dd>2</dd></div>
+        
+        <div><dt>自动验证通过</dt><dd>2</dd></div>
+        <div><dt>发现待人工复核</dt><dd>0</dd></div>
+        
+        <div><dt>条款待人工处理</dt><dd>0</dd></div>
+        <div><dt>已处理条款</dt><dd>0</dd></div>
+      </dl>
+      
+      
+      <p>独立验收：<span class="tchip t-ok">通过</span>
+        
+          · 检查 6/6 通过
+        
+      </p>
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="audit-basis">
+      <h2>审查依据</h2>
+      <p class="note">WCAG 2.1 (W3C Recommendation 2018-06-05) · W3C Document License</p>
+      
+      
+      <div class="req-block" id="requirement-1.3.1">
+        <div class="req-head">
+          <span class="req-id">1.3.1</span>
+          <span class="req-title">信息和关系：表单可见说明与控件的程序化关联</span>
+        </div>
+        <p class="req-sum">通过视觉呈现传达的信息、结构和关系，应可由程序确定或以文本提供。本轮只核对静态表单中的可见提示与对应控件。</p>
+        
+        <details class="orig">
+          <summary>展开完整条款原文</summary>
+          <p lang="en">Information, structure, and relationships conveyed through presentation can be programmatically determined or are available in text.</p>
+        </details>
+        
+        <p class="req-src"><a href="https://www.w3.org/TR/2018/REC-WCAG21-20180605/#info-and-relationships" rel="noopener noreferrer">条款原文出处</a> · 中文摘要为解释性改写</p>
+      </div>
+      
+    </section>
+    
+
+    
+    
+    
+    <section class="sec" id="legal-context">
+      <h2>法规适用场景</h2>
+      <div class="req-block">
+        <p><strong>Directive (EU) 2016/2102 · Article 4</strong> · 2016-10-26 original Article 4</p>
+        <p>模拟将所选表单用于欧盟公共部门网站。实际义务主体、例外和成员国转置法规须结合部署确认；本轮法条作为场景依据，WCAG 1.3.1 作为有限技术检查依据。</p>
+        <details class="orig"><summary>展开法条原文</summary><p>Member States shall ensure that public sector bodies take the necessary measures to make their websites and mobile applications more accessible by making them perceivable, operable, understandable and robust.</p></details>
+        
+        <p class="req-src"><a href="https://www.legislation.gov.uk/eudr/2016/2102/article/4/2016-10-26/data.htm" rel="noopener noreferrer">官方法条存档</a></p>
+        
+        <p style="margin-top:8px;"><strong>法律适用待确认。</strong>已验证状态仅描述所选技术检查，实际法律适用与整体义务仍需结合部署确认。</p>
+      </div>
+    </section>
+    
+
+    
+
+    
+    
+    <section class="sec" id="sec-findings">
+      <h2>发现明细</h2>
+      
+      
+      
+      <article class="finding" id="finding-CG-001">
+        <div class="f-head">
+          <span class="stamp">CG-001</span><span class="tchip t-bad">严重度 · 高</span><span class="tchip t-ok">已验证</span>
+        </div>
+        <h3 class="f-title">姓名输入框的可见提示未以 label 与控件程序化关联</h3>
+
+        <dl class="f-meta">
+          
+          <div><dt>审查依据</dt><dd><a href="#requirement-1.3.1">WCAG 2.1 (W3C Recommendation 2018-06-05) · 1.3.1 信息和关系：表单可见说明与控件的程序化关联</a><span class="f-basis">通过视觉呈现传达的信息、结构和关系，应可由程序确定或以文本提供。本轮只核对静态表单中的可见提示与对应控件。</span></dd></div>
+          <div><dt>源码文件</dt><dd class="mono">accessibility/html/bad-form.html</dd></div>
+          
+          <div><dt>代码位置</dt><dd class="mono">12–13 行</dd></div>
+          
+          
+          <div><dt>上游源码</dt><dd><a href="https://github.com/mdn/learning-area/blob/21973263ba859ff3477919087b488157f9d618a6/accessibility/html/bad-form.html#L12-L13" rel="noopener noreferrer">查看固定版本源码</a></dd></div>
+          
+        </dl>
+
+        
+        <h4>源码证据</h4>
+        
+        <div class="code" id="source-CG-001">
+          
+          <div class="cl"><span class="ln">12</span><span class="lc">        &lt;p&gt;Enter your name:&lt;/p&gt;</span></div>
+          
+          <div class="cl"><span class="ln">13</span><span class="lc">        &lt;input type=&#34;text&#34; name=&#34;name&#34;&gt;</span></div>
+          
+        </div>
+        
+        <p class="sha">基线文件 SHA-256：21b394e4f882c8a6fc4c59b680211ee4e6b11b293074be3fc4a100b9db8efa05</p>
+        
+        <p>第 12 行的 &lt;p&gt;Enter your name:&lt;/p&gt; 是该文本框（第 13 行 input type=&#34;text&#34; name=&#34;name&#34;）唯一可见提示，但它是普通段落，未用 &lt;label&gt; 包裹或以 for 指向控件，控件也缺少 id、aria-labelledby、aria-label 或 title。二者从属关系仅靠同一 div 内的视觉位置表达，无法被程序确定，辅助技术会将该输入播报为无名文本框，违反 WCAG 2.1 SC 1.3.1（本轮条款限定：静态表单可见提示与控件的程序化关联）。</p>
+        
+        
+
+        
+        <h4>修复方案与处置</h4>
+        
+        <p>将第 13 行 input 增加 id=&#34;name&#34;，并把第 12 行 &lt;p&gt;Enter your name:&lt;/p&gt; 改为 &lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;。保持提示文字原文、input 的 type 与 name 属性及表单提交行为不变，仅替换承载元素并建立程序化关联；也可等价地用 &lt;label&gt; 包裹 input 或补充 aria-labelledby，任选其一即可满足关联要求。</p>
+        <p class="note">Agent-authored remediation; bounded host verification is separate.</p>
+        
+        <div class="patch">
+          
+          <div class="dl d-h"><span class="lc">--- a/accessibility/html/bad-form.html</span></div>
+          
+          <div class="dl d-h"><span class="lc">+++ b/accessibility/html/bad-form.html</span></div>
+          
+          <div class="dl d-m"><span class="lc">@@ -9,12 +9,12 @@</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;h1&gt;Bad form&lt;/h1&gt;</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;form&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your name:&lt;/p&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;name&#34;&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;name&#34; id=&#34;name&#34;&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your age:&lt;/p&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;age&#34;&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;age&#34; id=&#34;age&#34;&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;/form&gt;</span></div>
+          
+          <div class="dl "><span class="lc">   &lt;/body&gt;</span></div>
+          
+          <div class="dl "><span class="lc"></span></div>
+          
+        </div>
+        
+        
+        
+        <ul><li class="mono">accessibility/html/bad-form.html</li></ul>
+        
+        
+        <h4>方案局限</h4>
+        <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li></ul>
+        
+        
+
+        
+        <h4>验证对照</h4>
+        <div class="tablewrap">
+          <table class="data">
+            <thead><tr><th>检查项</th><th>类型</th><th>修复前</th><th>修复后</th></tr></thead>
+            <tbody>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:file_present</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:label:age</td>
+              <td>accessibility</td>
+              <td><span class="tchip t-bad">未通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:label:name</td>
+              <td>accessibility</td>
+              <td><span class="tchip t-bad">未通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:original_form_behavior</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:static_page_preserved</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:visible_instructions</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </div>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T1</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T2</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T3</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T4</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T5</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T6</span> Host independent check; static HTML observation</p>
+        
+        
+
+        
+        <h4>本项局限</h4>
+        <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li></ul>
+        
+      </article>
+      
+      
+      
+      <article class="finding" id="finding-CG-002">
+        <div class="f-head">
+          <span class="stamp">CG-002</span><span class="tchip t-bad">严重度 · 高</span><span class="tchip t-ok">已验证</span>
+        </div>
+        <h3 class="f-title">年龄输入框的可见提示未以 label 与控件程序化关联</h3>
+
+        <dl class="f-meta">
+          
+          <div><dt>审查依据</dt><dd><a href="#requirement-1.3.1">WCAG 2.1 (W3C Recommendation 2018-06-05) · 1.3.1 信息和关系：表单可见说明与控件的程序化关联</a><span class="f-basis">通过视觉呈现传达的信息、结构和关系，应可由程序确定或以文本提供。本轮只核对静态表单中的可见提示与对应控件。</span></dd></div>
+          <div><dt>源码文件</dt><dd class="mono">accessibility/html/bad-form.html</dd></div>
+          
+          <div><dt>代码位置</dt><dd class="mono">16–17 行</dd></div>
+          
+          
+          <div><dt>上游源码</dt><dd><a href="https://github.com/mdn/learning-area/blob/21973263ba859ff3477919087b488157f9d618a6/accessibility/html/bad-form.html#L16-L17" rel="noopener noreferrer">查看固定版本源码</a></dd></div>
+          
+        </dl>
+
+        
+        <h4>源码证据</h4>
+        
+        <div class="code" id="source-CG-002">
+          
+          <div class="cl"><span class="ln">16</span><span class="lc">        &lt;p&gt;Enter your age:&lt;/p&gt;</span></div>
+          
+          <div class="cl"><span class="ln">17</span><span class="lc">        &lt;input type=&#34;text&#34; name=&#34;age&#34;&gt;</span></div>
+          
+        </div>
+        
+        <p class="sha">基线文件 SHA-256：21b394e4f882c8a6fc4c59b680211ee4e6b11b293074be3fc4a100b9db8efa05</p>
+        
+        <p>第 16 行的 &lt;p&gt;Enter your age:&lt;/p&gt; 是该文本框（第 17 行 input type=&#34;text&#34; name=&#34;age&#34;）唯一可见提示，同样是普通段落，未用 &lt;label&gt; 包裹或以 for 指向控件，控件缺少 id、aria-labelledby、aria-label 或 title，从属关系仅靠视觉位置表达，无法被程序确定，违反 WCAG 2.1 SC 1.3.1。</p>
+        
+        
+
+        
+        <h4>修复方案与处置</h4>
+        
+        <p>将第 17 行 input 增加 id=&#34;age&#34;，并把第 16 行 &lt;p&gt;Enter your age:&lt;/p&gt; 改为 &lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;。保持提示文字原文、input 的 type 与 name 属性及表单提交行为不变，仅替换承载元素并建立程序化关联；也可等价地用 &lt;label&gt; 包裹 input 或补充 aria-labelledby。</p>
+        <p class="note">Agent-authored remediation; bounded host verification is separate.</p>
+        
+        <div class="patch">
+          
+          <div class="dl d-h"><span class="lc">--- a/accessibility/html/bad-form.html</span></div>
+          
+          <div class="dl d-h"><span class="lc">+++ b/accessibility/html/bad-form.html</span></div>
+          
+          <div class="dl d-m"><span class="lc">@@ -9,12 +9,12 @@</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;h1&gt;Bad form&lt;/h1&gt;</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;form&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your name:&lt;/p&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;name&#34;&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;name&#34; id=&#34;name&#34;&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your age:&lt;/p&gt;</span></div>
+          
+          <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;age&#34;&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;</span></div>
+          
+          <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;age&#34; id=&#34;age&#34;&gt;</span></div>
+          
+          <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+          
+          <div class="dl "><span class="lc">     &lt;/form&gt;</span></div>
+          
+          <div class="dl "><span class="lc">   &lt;/body&gt;</span></div>
+          
+          <div class="dl "><span class="lc"></span></div>
+          
+        </div>
+        
+        
+        
+        <ul><li class="mono">accessibility/html/bad-form.html</li></ul>
+        
+        
+        <h4>方案局限</h4>
+        <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li></ul>
+        
+        
+
+        
+        <h4>验证对照</h4>
+        <div class="tablewrap">
+          <table class="data">
+            <thead><tr><th>检查项</th><th>类型</th><th>修复前</th><th>修复后</th></tr></thead>
+            <tbody>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:file_present</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:label:age</td>
+              <td>accessibility</td>
+              <td><span class="tchip t-bad">未通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:label:name</td>
+              <td>accessibility</td>
+              <td><span class="tchip t-bad">未通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:original_form_behavior</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:static_page_preserved</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            <tr>
+              <td class="mono">accessibility/html/bad-form.html:visible_instructions</td>
+              <td>回归</td>
+              <td><span class="tchip t-ok">通过</span></td>
+              <td><span class="tchip t-ok">通过</span></td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </div>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T1</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T2</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T3</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T4</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T5</span> Host independent check; static HTML observation</p>
+        
+        <p class="note"><span class="mono" style="font-size:12px;color:var(--text-3)">T6</span> Host independent check; static HTML observation</p>
+        
+        
+
+        
+        <h4>本项局限</h4>
+        <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li></ul>
+        
+      </article>
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="sec-changes">
+      <h2>源码变更</h2>
+      
+      
+      <h3 class="sub mono">accessibility/html/bad-form.html</h3>
+      
+      <div class="patch">
+        
+        <div class="dl d-h"><span class="lc">--- a/accessibility/html/bad-form.html</span></div>
+        
+        <div class="dl d-h"><span class="lc">+++ b/accessibility/html/bad-form.html</span></div>
+        
+        <div class="dl d-m"><span class="lc">@@ -9,12 +9,12 @@</span></div>
+        
+        <div class="dl "><span class="lc">     &lt;h1&gt;Bad form&lt;/h1&gt;</span></div>
+        
+        <div class="dl "><span class="lc">     &lt;form&gt;</span></div>
+        
+        <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+        
+        <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your name:&lt;/p&gt;</span></div>
+        
+        <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;name&#34;&gt;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;name&#34; id=&#34;name&#34;&gt;</span></div>
+        
+        <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+        
+        <div class="dl "><span class="lc">       &lt;div&gt;</span></div>
+        
+        <div class="dl d-d"><span class="lc">-        &lt;p&gt;Enter your age:&lt;/p&gt;</span></div>
+        
+        <div class="dl d-d"><span class="lc">-        &lt;input type=&#34;text&#34; name=&#34;age&#34;&gt;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        &lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        &lt;input type=&#34;text&#34; name=&#34;age&#34; id=&#34;age&#34;&gt;</span></div>
+        
+        <div class="dl "><span class="lc">       &lt;/div&gt;</span></div>
+        
+        <div class="dl "><span class="lc">     &lt;/form&gt;</span></div>
+        
+        <div class="dl "><span class="lc">   &lt;/body&gt;</span></div>
+        
+        <div class="dl "><span class="lc"></span></div>
+        
+      </div>
+      
+      
+      <h3 class="sub mono">accessibility/html/test_bad_form.py</h3>
+      
+      <div class="patch">
+        
+        <div class="dl d-h"><span class="lc">--- a/accessibility/html/test_bad_form.py</span></div>
+        
+        <div class="dl d-h"><span class="lc">+++ b/accessibility/html/test_bad_form.py</span></div>
+        
+        <div class="dl d-m"><span class="lc">@@ -0,0 +1,185 @@</span></div>
+        
+        <div class="dl d-a"><span class="lc">+&#34;&#34;&#34;WCAG 2.1 SC 1.3.1 回归测试：bad-form.html 的可见提示必须与控件程序化关联。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+使用 Python 标准库 html.parser 解析静态 HTML，不依赖浏览器或第三方包。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+覆盖三类断言：</span></div>
+        
+        <div class="dl d-a"><span class="lc">+1. 可访问性：每个 input 都能通过 label[for]→id、包裹式 label 或</span></div>
+        
+        <div class="dl d-a"><span class="lc">+   aria-labelledby / aria-label / title 找到非空的程序化名称。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+2. 原样保留：可见提示文字、控件的 type 与 name、静态页面结构均未改变。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+3. 提交行为：form 无 action/method 覆盖，无脚本，无新增提交控件。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+&#34;&#34;&#34;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+import unittest</span></div>
+        
+        <div class="dl d-a"><span class="lc">+from html.parser import HTMLParser</span></div>
+        
+        <div class="dl d-a"><span class="lc">+from pathlib import Path</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+HTML_PATH = Path(__file__).resolve().parent / &#34;bad-form.html&#34;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+ORIGINAL_INSTRUCTIONS = {&#34;Enter your name:&#34;, &#34;Enter your age:&#34;}</span></div>
+        
+        <div class="dl d-a"><span class="lc">+ORIGINAL_CONTROL_SIGNATURES = [(&#34;text&#34;, &#34;age&#34;), (&#34;text&#34;, &#34;name&#34;)]</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+class _Node:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    &#34;&#34;&#34;极简 DOM 节点：标签、属性、子节点与直接文本。&#34;&#34;&#34;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def __init__(self, tag, attrs):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.tag = tag</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.attrs = dict(attrs)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.children = []</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.text_parts = []</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    @property</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def text(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        parts = list(self.text_parts)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        for child in self.children:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            parts.append(child.text)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        return &#34;&#34;.join(parts)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+class _TreeBuilder(HTMLParser):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    VOID_TAGS = {&#34;meta&#34;, &#34;input&#34;, &#34;br&#34;, &#34;img&#34;, &#34;link&#34;, &#34;hr&#34;, &#34;area&#34;, &#34;source&#34;, &#34;wbr&#34;}</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def __init__(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        super().__init__(convert_charrefs=True)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.root = _Node(&#34;#root&#34;, [])</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.current = self.root</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def handle_starttag(self, tag, attrs):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        node = _Node(tag, attrs)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        node.parent = self.current</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.current.children.append(node)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if tag not in self.VOID_TAGS:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            self.current = node</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    handle_startendtag = handle_starttag</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def handle_endtag(self, tag):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        node = self.current</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        while node is not self.root and node.tag != tag:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            node = node.parent</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if node is not self.root:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            self.current = node.parent</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def handle_data(self, data):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.current.text_parts.append(data)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+def parse_html(path):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    parser = _TreeBuilder()</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    parser.feed(path.read_text(encoding=&#34;utf-8&#34;))</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    parser.close()</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    return parser.root</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+def iter_nodes(node):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    yield node</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    for child in node.children:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        yield from iter_nodes(child)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+def find_all(root, tag):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    return [n for n in iter_nodes(root) if n.tag == tag]</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+def elements_with_programmatic_name(root):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    &#34;&#34;&#34;返回能通过 HTML 机制获得程序化名称的 input 节点集合。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    认可的关联方式（WCAG 1.3.1 / HTML 可访问名称计算）：</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    - label[for] 指向控件 id，且 label 文本非空；</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    - 控件被非空 label 包裹；</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    - aria-labelledby 指向至少一个存在且文本非空的 id；</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    - 控件自身带非空 aria-label 或 title。</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    &#34;&#34;&#34;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    named = set()</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    ids = {n.attrs[&#34;id&#34;]: n for n in iter_nodes(root) if &#34;id&#34; in n.attrs}</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    for label in find_all(root, &#34;label&#34;):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if not label.text.strip():</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            continue</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        for_id = label.attrs.get(&#34;for&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if for_id and for_id in ids:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            named.add(ids[for_id])</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        for control in find_all(label, &#34;input&#34;):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            named.add(control)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    for control in find_all(root, &#34;input&#34;):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        refs = control.attrs.get(&#34;aria-labelledby&#34;, &#34;&#34;).split()</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if refs and any(ref in ids and ids[ref].text.strip() for ref in refs):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            named.add(control)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if control.attrs.get(&#34;aria-label&#34;, &#34;&#34;).strip():</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            named.add(control)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if control.attrs.get(&#34;title&#34;, &#34;&#34;).strip():</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            named.add(control)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    return named</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+class BadFormAccessibilityTest(unittest.TestCase):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    @classmethod</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def setUpClass(cls):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        if not HTML_PATH.is_file():</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            raise FileNotFoundError(f&#34;缺少被测文件: {HTML_PATH}&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        cls.root = parse_html(HTML_PATH)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_file_present_and_parseable(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(self.root.tag, &#34;#root&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertTrue(find_all(self.root, &#34;form&#34;), &#34;页面应仍包含一个 form 元素&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_every_input_has_programmatic_name(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        controls = find_all(self.root, &#34;input&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(len(controls), 2, &#34;静态页面应只保留原有两个输入控件&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        named = elements_with_programmatic_name(self.root)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        for control in controls:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            self.assertIn(</span></div>
+        
+        <div class="dl d-a"><span class="lc">+                control,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+                named,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+                f&#34;input name={control.attrs.get(&#39;name&#39;)!r} 缺少程序化关联的可见提示&#34;,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            )</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_visible_instruction_text_preserved(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        label_texts = {label.text.strip() for label in find_all(self.root, &#34;label&#34;)}</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            ORIGINAL_INSTRUCTIONS,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            label_texts,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            &#34;可见提示文字集合应恰好保持原文，不得增删或改写&#34;,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        )</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_control_type_and_name_preserved(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        signatures = sorted(</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            (n.attrs.get(&#34;type&#34;), n.attrs.get(&#34;name&#34;)) for n in find_all(self.root, &#34;input&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        )</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            signatures,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            ORIGINAL_CONTROL_SIGNATURES,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            &#34;控件的 type 与 name 必须保持原值&#34;,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        )</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_labels_reference_unique_existing_ids(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        ids = [n.attrs[&#34;id&#34;] for n in iter_nodes(self.root) if &#34;id&#34; in n.attrs]</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(len(ids), len(set(ids)), &#34;id 必须唯一&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        for label in find_all(self.root, &#34;label&#34;):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            for_id = label.attrs.get(&#34;for&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            self.assertTrue(for_id, &#34;label 缺少 for 属性&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            self.assertIn(for_id, ids, f&#34;label for={for_id!r} 指向不存在的 id&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    def test_static_page_and_submit_behavior_preserved(self):</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        forms = find_all(self.root, &#34;form&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(len(forms), 1)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        form = forms[0]</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertNotIn(&#34;action&#34;, form.attrs, &#34;不应新增 action 改变提交目标&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertNotIn(&#34;method&#34;, form.attrs, &#34;不应新增 method 改变提交方式&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(find_all(self.root, &#34;script&#34;), [], &#34;静态页面不应新增脚本&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        submit_controls = [</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            n</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            for n in find_all(self.root, &#34;input&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            if n.attrs.get(&#34;type&#34;, &#34;&#34;).lower() == &#34;submit&#34;</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        ] + find_all(self.root, &#34;button&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(submit_controls, [], &#34;不应新增提交控件改变原有行为&#34;)</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        self.assertEqual(</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            [n.text.strip() for n in find_all(self.root, &#34;h1&#34;)],</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            [&#34;Bad form&#34;],</span></div>
+        
+        <div class="dl d-a"><span class="lc">+            &#34;页面标题层级应保持不变&#34;,</span></div>
+        
+        <div class="dl d-a"><span class="lc">+        )</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+</span></div>
+        
+        <div class="dl d-a"><span class="lc">+if __name__ == &#34;__main__&#34;:</span></div>
+        
+        <div class="dl d-a"><span class="lc">+    unittest.main()</span></div>
+        
+        <div class="dl "><span class="lc"></span></div>
+        
+      </div>
+      
+      
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="sec-independent">
+      <h2>独立验收</h2>
+      <p class="note">修复前后的独立验收由宿主执行，结论与实际检查记录如下。</p>
+      <div class="acc-grid">
+        
+        
+        
+        <div class="acc-card">
+          <div class="acc-head">
+            <span class="acc-label">修复前</span>
+            
+            <span class="tchip t-ink">返回码 0</span>
+            
+          </div>
+          
+          <p class="acc-num">4/6</p>
+          
+          <div class="acc-checks">
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:file_present</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:original_form_behavior</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:visible_instructions</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:static_page_preserved</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:label:name</span>
+              
+              
+              <span class="tchip t-bad">未通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:label:age</span>
+              
+              
+              <span class="tchip t-bad">未通过</span>
+              
+            </div>
+            
+          </div>
+          
+          
+          <details class="acc-log">
+            <summary>查看验收输出</summary>
+            <pre class="log">Independent checks completed; see checks array.</pre>
+            
+          </details>
+          
+          
+        </div>
+        
+        
+        
+        <div class="acc-card is-pass">
+          <div class="acc-head">
+            <span class="acc-label">修复后</span>
+            
+            <span class="tchip t-ink">返回码 0</span>
+            
+          </div>
+          
+          <p class="acc-num">6/6</p>
+          
+          <div class="acc-checks">
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:file_present</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:original_form_behavior</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:visible_instructions</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:static_page_preserved</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:label:name</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+            <div class="acc-check">
+              <span class="ac-name">accessibility/html/bad-form.html:label:age</span>
+              
+              
+              <span class="tchip t-ok">通过</span>
+              
+            </div>
+            
+          </div>
+          
+          
+          <details class="acc-log">
+            <summary>查看验收输出</summary>
+            <pre class="log">Independent checks completed; see checks array.</pre>
+            
+          </details>
+          
+          
+        </div>
+        
+      </div>
+      
+      <p>原有用例保护：<span class="tchip t-ok">未被修改</span></p>
+      
+    </section>
+    
+
+    
+    
+
+    
+    
+    
+    
+    
+    
+    <section class="sec" id="sec-collab">
+      <h2>四角色协作分工</h2>
+      <p class="note">协作策略 sequential-review，共 4 个独立模型角色顺序接力；审查与报告角色独立读取交接证据。宿主负责真实验收，模型说明不能覆盖宿主验收结果。</p>
+
+      
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>角色</th><th>说明</th><th>权限工具</th></tr></thead>
+          <tbody>
+          
+          <tr>
+            <td><strong>检查 Agent</strong><span class="mono">（inspector）</span></td>
+            <td>阅读条款和源码，提交有依据的问题。</td>
+            <td class="mono">list_files、read_file、search_text、record_finding</td>
+          </tr>
+          
+          <tr>
+            <td><strong>修复 Agent</strong><span class="mono">（repairer）</span></td>
+            <td>接收发现，生成补丁、补充测试并实际执行。</td>
+            <td class="mono">list_files、read_file、search_text、read_evidence、write_file、replace_text、run_command</td>
+          </tr>
+          
+          <tr>
+            <td><strong>审查 Agent</strong><span class="mono">（reviewer）</span></td>
+            <td>独立阅读原始与当前源码、diff 和验收证据，可打回修复。</td>
+            <td class="mono">list_files、read_file、read_baseline、search_text、read_evidence、submit_review</td>
+          </tr>
+          
+          <tr>
+            <td><strong>报告 Agent</strong><span class="mono">（reporter）</span></td>
+            <td>整理已记录的事实与审查意见，生成人可读的证据说明。</td>
+            <td class="mono">read_evidence、submit_report</td>
+          </tr>
+          
+          </tbody>
+        </table>
+      </div>
+      
+
+      
+      <h3 class="sub">阶段执行记录</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>角色</th><th>次序</th><th>状态</th><th>工具调用</th><th>起止时间</th><th>阶段总结</th></tr></thead>
+          <tbody>
+          
+          <tr>
+            <td><strong>检查 Agent</strong></td>
+            <td class="mono">第 1 次</td>
+            <td><span class="tchip t-ink">已完成</span></td>
+            <td class="mono">7</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:08.958401+00:00<br>2026-11-27T15:59:02.699876+00:00</td>
+            <td>检查完成，发现已记录（CG-001、CG-002）。以下是移交独立修复 Agent 的结论。
+
+## 检查范围与方法
+
+- **标准**：`standard.json` 仅含一条技术条款——WCAG 2.1 SC 1.3.1（信息与关系），本轮限定核对&#34;静态表单中可见提示与对应控件的程序化关联&#34;；`legal_context` 为指令 (EU) 2016/2102 第 4 条，仅作为&#34;欧盟公共部门网站部署&#34;的模拟场景，不参与技术判定。
+- **项目文件**：工作区仅有 `accessibility/html/bad-form.html`（21 行静态 HTML），无原有测试或实现代码。我逐行读取了该文件与标准原文，未修改源码、未运行命令。
+
+## 有依据的发现（2 条，均为 high）
+
+1. **CG-001**：第 12–13 行。&#34;Enter your name:&#34; 提示是普通 `&lt;p&gt;`，对应的 `input name=&#34;name&#34;` 无 `id`，也没有 `label`/`for`、`aria-labelledby`、`aria-label`、`title`。提示与控件的从属关系仅靠同一 `&lt;div&gt;` 内的视觉位置表达，无法程序化确定——违反 1.3.1。
+2. **CG-002**：第 16–17 行。&#34;Enter your age:&#34; 与 `input name=&#34;age&#34;` 存在同样的缺陷。
+
+共同修复方向（保持原文可见文字、控件 `type`/`name` 和表单提交行为不变）：给两个 `input` 加 `id`（如 `name`、`age`），把两行 `&lt;p&gt;` 换成 `&lt;label for=&#34;...&#34;&gt;`；或等价地用 `&lt;label&gt;` 包裹控件/加 `aria-labelledby`。建议修复 Agent 顺手补一个 Python 标准库回归测试（例如用 `html.parser` 解析该文件，断言每个 `input` 都能通过 `label@for`→`id`、包裹式 `label` 或 `aria-labelledby` 找到关联提示，且断言 `type`/`name` 与提交行为未变），运行后作为回归证据。
+
+## 场景与技术结论的区分
+
+- **技术结论**：上述两条是针对本静态文件、以 WCAG 1.3.1 为限的检查结果，与部署主体无关。
+- **法规场景**：只有当该表单实际部署于欧盟公共部门网站时，指令 2016/2102 第 4 条的可感知/可操作/可理解/健壮义务才可能被触发；义务主体、例外和成员国转置法规须结合实际部署确认，本轮未做全系统合规认证。
+- **未覆盖项**：表单缺少提交控件、`title`、文档语言细节等不在本轮 1.3.1 限定范围内，我未作合规声明，也未计入发现。</td>
+          </tr>
+          
+          <tr>
+            <td><strong>修复 Agent</strong></td>
+            <td class="mono">第 1 次</td>
+            <td><span class="tchip t-ink">已完成</span></td>
+            <td class="mono">17</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:02.702467+00:00<br>2026-11-27T16:01:19.091398+00:00</td>
+            <td>## 修复完成总结
+
+### 技术结论（本轮唯一条款 WCAG 2.1 SC 1.3.1）
+
+我亲自阅读 `standard.json` 与源码后，确认审计移交的两条 high 发现属实并已修复：
+
+**CG-001 / CG-002**（`accessibility/html/bad-form.html`）：
+- 第 12 行 `&lt;p&gt;Enter your name:&lt;/p&gt;` → `&lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;`，第 13 行 input 增加 `id=&#34;name&#34;`
+- 第 16 行 `&lt;p&gt;Enter your age:&lt;/p&gt;` → `&lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;`，第 17 行 input 增加 `id=&#34;age&#34;`
+- 其余 21 行结构、`lang`、`&lt;title&gt;`、`&lt;h1&gt;`、`&lt;div&gt;` 嵌套完全未动
+
+**原样保留核查（实际观察）**：提示文字原文逐字未变；两个控件的 `type=&#34;text&#34;` 与 `name=&#34;name|age&#34;` 未变；`form` 仍无 `action`/`method`、无脚本、无提交控件，静态页面提交行为不受影响。
+
+### 新增回归测试与运行证据
+
+新增 `accessibility/html/test_bad_form.py`（仅 Python 标准库 `html.parser` + `unittest`），6 个测试：程序化名称关联（认可 `label[for]`→`id`、包裹式 label、`aria-labelledby`/`aria-label`/`title`）、可见提示文字锁定、控件 type/name 签名、id 唯一与 for 解析、静态结构与提交行为保留。
+
+实际运行结果（非声称）：
+1. **修复版**：`Ran 6 tests ... OK`，returncode 0
+2. **负向验证**：临时写回原始版本后，`test_every_input_has_programmatic_name` 与 `test_visible_instruction_text_preserved` 如预期失败（`input name=&#39;name&#39; 缺少程序化关联`），其余保留类测试通过——证明测试有真实检出能力，不是恒真断言；随后已恢复修复版并复跑 6/6 通过
+
+### 法规部署场景与技术检查的区分
+
+- **技术结论**：上述缺陷判定与修复仅针对本静态文件、以 WCAG 1.3.1 有限范围为据，与部署主体无关。
+- **法规场景**：指令 (EU) 2016/2102 第 4 条仅是&#34;欧盟公共部门网站&#34;的模拟部署依据；实际义务主体、例外与成员国转置法规须结合真实部署另行确认。
+- **未覆盖项**：上游文件本无提交控件、`&lt;title&gt;` 之外的细节问题不在本轮范围，未作合规声明；浏览器渲染与其他无障碍要求未验证。
+
+### 限制声明
+
+本轮检查限于所选文件与单一条款，非全系统合规认证。我已完成修复与自测，但不能批准自己的补丁——待独立审查与宿主验收。</td>
+          </tr>
+          
+          <tr>
+            <td><strong>审查 Agent</strong></td>
+            <td class="mono">第 1 次</td>
+            <td><span class="tchip t-ink">已完成</span></td>
+            <td class="mono">20</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.243850+00:00<br>2026-11-27T16:02:53.486037+00:00</td>
+            <td>## 审查结论：approve（第 1 轮，无需打回）
+
+### 技术检查结论（基于条款 WCAG 2.1 SC 1.3.1，本轮限定静态表单可见提示与控件的程序化关联）
+
+- **发现属实**：通过 `read_baseline` 对照原始版本确认，第 12–13 行与 16–17 行的提示是普通 `&lt;p&gt;`，对应 `input` 无 `id`、无 `label/for`、无 aria 属性，从属关系仅靠视觉位置，无法程序化确定，CG-001、CG-002 判定正确。
+- **修复有效且无副作用**：当前 `accessibility/html/bad-form.html` 第 12–17 行改为 `&lt;label for=&#34;name|age&#34;&gt;` 并补齐匹配的 `id`。逐项核对保留要求：
+  - 可见提示文字原文未变（&#34;Enter your name:&#34;、&#34;Enter your age:&#34;）；
+  - 控件 `type=&#34;text&#34;`、`name=&#34;name&#34;/&#34;age&#34;` 未变；
+  - `form` 仍无 `action`/`method`，未新增脚本或提交控件，原有隐式提交行为不变。
+- **新增测试有价值**：`test_bad_form.py`（185 行全文已读）仅依赖标准库 `html.parser`/`unittest`，断言程序化关联的四种认可方式、提示文字集合恰好保持原文、type/name 签名、id 唯一性及提交行为保留。命令记录中一次 `returncode=1` 的运行是对原始未修复版本的敏感性验证（失败信息与测试断言一致），不是回归缺陷。
+- **回归证据达标**：宿主独立验收由修复前的 4/6（label:name、label:age 失败）提升为 6/6 通过；最终完整回归由宿主执行，returncode 0，6 个测试全部通过，`stale=False`，`original_tests_unchanged=True`。
+
+### 法规部署场景（不构成技术判定）
+
+- standard.json 的 `legal_context` 是指令 (EU) 2016/2102 第 4 条，仅作为&#34;该表单部署于欧盟公共部门网站&#34;的模拟场景。可感知/可操作/可理解/健壮的义务主体、例外与成员国转置法规须结合实际部署另行确认。
+- 本轮通过仅表示：就限定条款 1.3.1 而言，该静态表单的可见提示与控件已建立程序化关联，且原有控件类型、name、提示文字和提交行为得以保留。**不等于** WCAG 全部条款合规，也不等于任何司法辖区的法律合规；范围外问题（如缺提交按钮）未计入发现，符合零边界声明。</td>
+          </tr>
+          
+          <tr>
+            <td><strong>报告 Agent</strong></td>
+            <td class="mono">第 1 次</td>
+            <td><span class="tchip t-ink">已完成</span></td>
+            <td class="mono">9</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:53.493001+00:00<br>2026-11-27T16:04:04.952640+00:00</td>
+            <td>报告已提交成功。最终说明如下：
+
+## 报告要点
+
+**技术检查结论（WCAG 2.1 SC 1.3.1）**
+- 两条已验证发现：CG-001（第 12–13 行，&#34;Enter your name:&#34; 提示未与 `input name=&#34;name&#34;` 程序化关联）与 CG-002（第 16–17 行，&#34;Enter your age:&#34; 同样问题）。均为 high，原因是提示为普通 `&lt;p&gt;` 且控件无 id、无任何 label/aria 关联。
+- 修复：`&lt;p&gt;` 改为 `&lt;label for=&#34;name|age&#34;&gt;` 并给 input 补 `id=&#34;name|age&#34;`；可见提示文字、控件 `type`/`name`、表单提交行为逐字保留。
+- 验证：宿主独立检查由修复前 4/6（label:name、label:age 失败）提升至修复后 6/6；新增 `test_bad_form.py`（6 个标准库测试）全部通过，宿主最终回归 returncode 0；一次 returncode=1 的运行是对原始未修复版本的敏感性验证，已在报告中如实保留。审查结论 approve。
+
+**法规场景与技术结论的区分**
+- 指令 (EU) 2016/2102 第 4 条仅作为&#34;欧盟公共部门网站部署&#34;的模拟场景，不参与技术判定；义务主体、例外与成员国转置法规须结合实际部署确认。本轮仅为单文件、单条款的有限技术检查，不构成法律合规声明或全系统认证。</td>
+          </tr>
+          
+          </tbody>
+        </table>
+      </div>
+      
+
+      
+      <h3 class="sub">阶段交接记录</h3>
+      <ul>
+        
+        <li><span class="mono">2026-11-27T15:59:02.701293+00:00</span> · 检查 Agent → 修复 Agent：交付已记录的问题和条款引用；修复 Agent 自行生成补丁与测试。</li>
+        
+        <li><span class="mono">2026-11-27T16:01:19.241851+00:00</span> · 宿主 → 审查 Agent：源码修改已停止，交付原始源码、实际 diff、自测和宿主独立验证结果。</li>
+        
+        <li><span class="mono">2026-11-27T16:02:53.491012+00:00</span> · 审查 Agent → 报告 Agent：交付最终审查决定与真实验证证据，保留未解决问题和失败。</li>
+        
+      </ul>
+      
+
+      
+      <h3 class="sub">独立审查结论</h3>
+      <p>
+        当前状态：<span class="tchip t-ok">审查通过</span>
+        （由独立审查角色作出，与宿主独立验收相互隔离）。
+      </p>
+      
+      <div class="box">
+        <span class="box-t">第 1 次审查</span>
+        <span class="tchip t-ok">批准</span>
+        <p style="margin-top:8px;">独立复核通过。依据：(1) 亲自读取 standard.json，本轮唯一技术条款为 WCAG 2.1 SC 1.3.1（限定静态表单可见提示与控件的程序化关联），legal_context（EU) 2016/2102 第 4 条仅为部署场景，不参与技术判定。(2) 用 read_baseline 对照原始源码，确认 CG-001（第 12–13 行 name 输入）与 CG-002（第 16–17 行 age 输入）属实：可见提示为普通 &lt;p&gt;，控件无 id/label/aria 关联，违反 1.3.1。(3) 当前 accessibility/html/bad-form.html 第 12–17 行已改为 &lt;label for=&#34;name|age&#34;&gt; 并补 id=&#34;name|age&#34;，提示文字（&#34;Enter your name:&#34;/&#34;Enter your age:&#34;）、type=&#34;text&#34;、name 属性逐字保留，form 仍无 action/method、无脚本、无新增提交控件，原有表单提交行为未变，补丁与 changes 记录及 sha256 一致。(4) 全文审阅新增 test_bad_form.py（185 行）：仅用标准库 html.parser/unittest，断言程序化关联（label[for]→id、包裹式 label、aria-labelledby/aria-label/title）、提示文字集合恰好保持原文、type/name 签名不变、id 唯一且 for 指向存在、提交行为与页面结构保留；命令记录中一次 returncode=1 的运行是对原始未修复版本的敏感性验证，失败信息与测试断言吻合，非回归缺陷。(5) 宿主证据满足 approve 门槛：独立验收 before 4/6（label:name、label:age 失败）→ after 6/6 通过；最终完整回归由宿主执行 returncode 0，6 测试 OK，stale=False，original_tests_unchanged=True。(6) 审计正确区分技术结论与法规场景，未做全系统或法律合规声明，范围外问题（如缺提交按钮）未计入发现。无需要修改的问题，零新增发现。</p>
+        
+      </div>
+      
+      
+
+      
+      
+      <h3 class="sub">报告角色叙述</h3>
+      <p class="note">报告角色整理、面向审阅者；事实性验收数据以宿主独立验收为准。</p>
+      <p>按 standard.json 唯一技术条款 WCAG 2.1 SC 1.3.1 审查 bad-form.html，发现姓名与年龄两个输入框的可见提示（&lt;p&gt;）均未与控件程序化关联，违反 1.3.1（CG-001、CG-002）。修复将 &lt;p&gt; 改为 &lt;label for=...&gt; 并补 id，可见提示文字、控件 type/name 与表单提交行为原样保留；新增 Python 标准库回归测试并全部通过，宿主独立验收由修复前 4/6（label:name、label:age 失败）提升至修复后 6/6，最终回归由宿主执行通过，审查 approve。指令 (EU) 2016/2102 第 4 条仅为欧盟公共部门部署场景，不构成法律合规结论。</p>
+      <div class="box"><span class="box-t">覆盖范围</span>审阅 MDN learning-area 固定版本中的单个静态表单页面 accessibility/html/bad-form.html（原始 sha256 21b394e4f882c8a6fc4c59b680211ee4e6b11b293074be3fc4a100b9db8efa05），依据 standard.json 中唯一技术条款 WCAG 2.1 SC 1.3.1 核对&#34;可见提示与控件的程序化关联&#34;。排除项：仓库其他文件、其他无障碍条款、真实部署的法律适用性。验证边界：仅验证所选静态 HTML 的表单文字关联及原有控件行为。</div>
+      
+      <ul>
+        
+        
+        <li><span class="mono">CG-001</span> 条款：WCAG 2.1 SC 1.3.1（本轮限定：静态表单中可见提示与对应控件的程序化关联）。原因：原始文件 accessibility/html/bad-form.html 第 12–13 行中，&#34;Enter your name:&#34; 是普通 &lt;p&gt; 段落，对应 &lt;input type=&#34;text&#34; name=&#34;name&#34;&gt; 无 id，也没有 label/for、aria-labelledby、aria-label 或 title，提示与控件的从属关系仅靠同一 div 内视觉位置表达，无法被程序确定，辅助技术会将其播报为无名文本框。修改：把 &lt;p&gt; 换成 &lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt; 并给 input 补 id=&#34;name&#34;；可见提示文字原文、input 的 type=&#34;text&#34; 与 name 属性、form 无 action/method 且无脚本的提交行为均保持不变。证据：审计该发现状态为 verified（补丁 applied=True）；宿主独立检查修复前 label:name 失败（cmd-9708476eeef142bf95beff176026d029，4/6）、修复后通过（cmd-bec850f1605f40ae94925e23a9e1063d，6/6）；新增 test_bad_form.py 断言程序化关联与原文保留，其中一次 returncode=1 的运行（cmd-67c50ef55e664fd58bf64c12714b93f2）是对原始未修复版本的敏感性验证，失败信息与断言吻合、非回归缺陷；修复后 unittest 全部通过（cmd-8a2f480c7a7c49d1b41b8f544646ca23，6 测试 OK）；宿主最终回归 returncode 0、6 测试 OK、stale=False（cmd-bc3661d5b8f7472185cbb3c42c1c8e95）。</li>
+        
+        
+        <li><span class="mono">CG-002</span> 条款：WCAG 2.1 SC 1.3.1（本轮限定：静态表单中可见提示与对应控件的程序化关联）。原因：原始文件第 16–17 行中，&#34;Enter your age:&#34; 同样是普通 &lt;p&gt; 段落，对应 &lt;input type=&#34;text&#34; name=&#34;age&#34;&gt; 无 id 且无任何 label/aria 关联，从属关系仅靠视觉位置表达，无法程序化确定。修改：与 CG-001 同一补丁，将 &lt;p&gt; 换成 &lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt; 并给 input 补 id=&#34;age&#34;；提示文字原文、type=&#34;text&#34;、name 属性与表单提交行为保持不变。证据：审计该发现状态为 verified（补丁 applied=True）；宿主独立检查修复前 label:age 失败（cmd-9708476eeef142bf95beff176026d029）、修复后通过（cmd-bec850f1605f40ae94925e23a9e1063d，6/6）；同一回归测试同时覆盖 age 输入的关联与原文保留断言，对未修复版本的敏感性运行失败（cmd-67c50ef55e664fd58bf64c12714b93f2），修复后 unittest 通过（cmd-8a2f480c7a7c49d1b41b8f544646ca23），宿主最终回归通过（cmd-bc3661d5b8f7472185cbb3c42c1c8e95）。</li>
+        
+      </ul>
+      
+      
+      <div class="box"><span class="box-t">本轮局限</span>
+        <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li><li>技术结论以 WCAG 2.1 SC 1.3.1 为限；legal_context 中指令 (EU) 2016/2102 第 4 条仅为&#34;欧盟公共部门网站部署&#34;的模拟场景，义务主体、例外与成员国转置法规须结合实际部署确认，本轮未做法律合规声明或全系统合规认证。</li><li>范围外问题（如表单缺少提交控件、页面 title、文档语言细节）不属本轮条款限定，未计入发现。</li><li>Agent 自测命令与宿主持有的独立检查分开记录；通过有限用例不证明任意输入安全。</li><li>本机 Seatbelt 非容器；allow default 的其他系统能力未经完整审计，不保证恶意代码隔离；无完整 CPU/内存/磁盘配额。</li><li>仅支持固定 reviewed stdlib 输入；不执行安装、任意仓库或生产接口。</li><li>发现的条款适用性及因果解释由 Agent 提交，宿主校验引用但不代替人工语义审查。</li><li>命令记录中一次 returncode=1 的运行是对原始未修复版本的敏感性验证（事实保留），非最终回归缺陷。</li></ul>
+      </div>
+      
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="sec-verification">
+      <h2>验证记录</h2>
+      <p>独立验收：<span class="tchip t-ok">通过</span>
+        
+          · 检查 6/6 通过
+        
+      </p>
+      
+      
+      <div class="box">
+        <span class="box-t">快照内回归（宿主执行）</span>
+        <span class="tchip t-ok">通过</span>
+        
+        
+        
+        <details class="cmd-rec" style="margin-top:10px;"><summary>查看快照内回归命令与输出 · 返回码 0</summary>
+          <p class="mono" style="margin-top:8px;">-c import importlib.util, pathlib, sys, unittest
+sys.path.insert(0, str(pathlib.Path.cwd()))
+paths = [&#39;accessibility/html/test_bad_form.py&#39;]
+suite = unittest.TestSuite()
+for index, path in enumerate(paths):
+    sys.path.insert(0, str(pathlib.Path(path).parent.resolve()))
+    name = &#34;_cg_test_&#34; + str(index)
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(module))
+result = unittest.TextTestRunner(verbosity=2).run(suite)
+sys.exit(0 if result.testsRun and result.wasSuccessful() and not result.skipped else 1)</p>
+          
+          <pre class="log log-err">test_control_type_and_name_preserved (_cg_test_0.BadFormAccessibilityTest.test_control_type_and_name_preserved) ... ok
+test_every_input_has_programmatic_name (_cg_test_0.BadFormAccessibilityTest.test_every_input_has_programmatic_name) ... ok
+test_file_present_and_parseable (_cg_test_0.BadFormAccessibilityTest.test_file_present_and_parseable) ... ok
+test_labels_reference_unique_existing_ids (_cg_test_0.BadFormAccessibilityTest.test_labels_reference_unique_existing_ids) ... ok
+test_static_page_and_submit_behavior_preserved (_cg_test_0.BadFormAccessibilityTest.test_static_page_and_submit_behavior_preserved) ... ok
+test_visible_instruction_text_preserved (_cg_test_0.BadFormAccessibilityTest.test_visible_instruction_text_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+</pre>
+        </details>
+        
+        
+        
+      </div>
+      
+      <div class="box"><span class="box-t">验证边界</span>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</div>
+      <pre class="log">Independent acceptance: passed</pre>
+      
+      <h3 class="sub">局限</h3>
+      <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li><li>Agent 自测命令与宿主持有的独立检查分开记录；通过有限用例不证明任意输入安全。</li><li>本机 Seatbelt 非容器；allow default 的其他系统能力未经完整审计，不保证恶意代码隔离。</li><li>无完整 CPU/内存/磁盘配额；回收受控进程组，不保证回收主动脱离进程组的后代。</li><li>仅支持固定 reviewed stdlib 输入；不执行安装、任意仓库或生产接口。</li><li>发现的条款适用性及因果解释由 Agent 提交，宿主校验引用但不代替人工语义审查。</li></ul>
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="sec-scope">
+      <h2>审查范围</h2>
+      <p>审阅 MDN learning-area 固定版本的单个表单页面，保留真实上游路径、许可及法条适用场景。</p>
+      
+      <p class="note">该仓库为教学演示项目；本报告结论仅适用于该演示场景。</p>
+      
+      
+      <h3 class="sub">纳入范围</h3>
+      <ul><li>accessibility/html/bad-form.html</li></ul>
+      
+      
+      <h3 class="sub">未纳入范围</h3>
+      <ul><li>其他仓库文件</li><li>其他无障碍条款</li><li>真实部署的法律适用性</li></ul>
+      
+      
+      <div class="box"><span class="box-t">验证边界</span>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</div>
+      
+    </section>
+    
+
+    
+    
+    <section class="sec" id="sec-agent-summary">
+      <h2>执行说明</h2>
+      <div class="box agent-note">
+        <span class="box-t">智能体说明</span>
+        <p>按 standard.json 唯一技术条款 WCAG 2.1 SC 1.3.1 审查 bad-form.html，发现姓名与年龄两个输入框的可见提示（&lt;p&gt;）均未与控件程序化关联，违反 1.3.1（CG-001、CG-002）。修复将 &lt;p&gt; 改为 &lt;label for=...&gt; 并补 id，可见提示文字、控件 type/name 与表单提交行为原样保留；新增 Python 标准库回归测试并全部通过，宿主独立验收由修复前 4/6（label:name、label:age 失败）提升至修复后 6/6，最终回归由宿主执行通过，审查 approve。指令 (EU) 2016/2102 第 4 条仅为欧盟公共部门部署场景，不构成法律合规结论。</p>
+
+      </div>
+    </section>
+    
+
+    
+    
+    <section class="sec">
+      <h2>局限与说明</h2>
+      <ul><li>仅验证所选静态 HTML 的表单文字关联及原有控件行为；法规适用性、浏览器渲染和其他无障碍要求需另行确认。</li><li>Agent 自测命令与宿主持有的独立检查分开记录；通过有限用例不证明任意输入安全。</li><li>本机 Seatbelt 非容器；allow default 的其他系统能力未经完整审计，不保证恶意代码隔离。</li><li>无完整 CPU/内存/磁盘配额；回收受控进程组，不保证回收主动脱离进程组的后代。</li><li>仅支持固定 reviewed stdlib 输入；不执行安装、任意仓库或生产接口。</li><li>发现的条款适用性及因果解释由 Agent 提交，宿主校验引用但不代替人工语义审查。</li></ul>
+    </section>
+    
+
+    
+    
+    <section class="sec appendix" id="sec-timeline">
+      <h2>附：自主执行轨迹</h2>
+      <p class="note">按真实发生顺序记录；工具调用的开始与结束合并为一行。命令失败后智能体可能自行修正并重试，全部记录保留。</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>编号</th><th>时间</th><th>阶段</th><th>工具</th><th>记录</th><th>状态</th></tr></thead>
+          <tbody>
+          
+          
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:06.025621+00:00</td>
+            <td class="mono">start · 宿主</td>
+            <td class="mono"></td>
+            <td>多智能体协作已启动<span class="note"> — openJiuwen · 4 个独立 Agent · MDN 公开表单 · 无障碍审查</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:06.025788+00:00</td>
+            <td class="mono">sandbox · 宿主</td>
+            <td class="mono"></td>
+            <td>检查本机执行边界<span class="note"> — 准备源码副本并运行修复前独立验收</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:06.088172+00:00</td>
+            <td class="mono">sandbox · 宿主</td>
+            <td class="mono"></td>
+            <td>工作区与沙盒已就绪<span class="note"> — 开始检查 → 修复 → 独立审查 → 报告</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:08.958413+00:00</td>
+            <td class="mono">agent_stage · 检查员</td>
+            <td class="mono"></td>
+            <td>检查 Agent开始<span class="note"> — 阅读条款和源码，提交有依据的问题。</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C01</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:14.137185+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件<span class="note"> — 查看项目结构，确定待审查文件</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C02</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:14.137684+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件<span class="note"> — ValueError: Expected a literal relative workspace path</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C03</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:14.140706+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 获取标准条款以确定技术检查项</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C04</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:14.140895+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — ValueError: offset &gt;= 1 and 1 &lt;= limit &lt;= 160 are required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C05</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:17.778004+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 查看项目结构，确定待审查文件</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C06</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:17.779254+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C07</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:17.781918+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 获取标准条款以确定技术检查项</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C08</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:17.782257+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C09</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:21.707100+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 审查表单源码是否符合 WCAG 1.3.1</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C10</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:21.710032+00:00</td>
+            <td class="mono">explore · 检查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C11</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:49.515506+00:00</td>
+            <td class="mono">finding · 检查员</td>
+            <td class="mono">record_finding</td>
+            <td>记录条款与源码发现<span class="note"> — 记录姓名输入框提示未程序化关联的真实发现</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C12</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:49.523525+00:00</td>
+            <td class="mono">finding · 检查员</td>
+            <td class="mono">record_finding</td>
+            <td>记录条款与源码发现<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C13</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:49.535889+00:00</td>
+            <td class="mono">finding · 检查员</td>
+            <td class="mono">record_finding</td>
+            <td>记录条款与源码发现<span class="note"> — 记录年龄输入框提示未程序化关联的真实发现</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C14</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:58:49.537378+00:00</td>
+            <td class="mono">finding · 检查员</td>
+            <td class="mono">record_finding</td>
+            <td>记录条款与源码发现<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:02.699885+00:00</td>
+            <td class="mono">agent_stage · 检查员</td>
+            <td class="mono"></td>
+            <td>检查 Agent完成<span class="note"> — 检查完成，发现已记录（CG-001、CG-002）。以下是移交独立修复 Agent 的结论。
+
+## 检查范围与方法
+
+- **标准**：`standard.json` 仅含一条技术条款——WCAG 2.1 SC 1.3.1（信息与关系），本轮限定核对&#34;静态表单中可见提示与对应控件的程序化关联&#34;；`legal_context` 为指令 (EU) 2016/2102 第 4 条，仅作为&#34;欧盟公共部门网站部署&#34;的模拟场景，不参与技术判定。
+- **项目文件**：工作区仅有 `accessibility/html/bad-form.html`（21 行静态 HTML），无原有测试或实现代码。我逐行读取了该文件与标准原文，未修改源码、未运行命令。
+
+## 有依据的发现（2 条，均为 high）
+
+1. **CG-001**：第 12–13 行。&#34;Enter your name:&#34; 提示是普通 `&lt;p&gt;`，对应的 `input name=&#34;name&#34;` 无 `id`，也没有 `label`/`for`、`aria-labelledby`、`aria-label`、`title`。提示与控件的从属关系仅靠同一 `&lt;div&gt;` 内的视觉位置表达，无法程序化确定——违反 1.3.1。
+2. **CG-002**：第 16–17 行。&#34;Enter your age:&#34; 与 `input name=&#34;age&#34;` 存在同样的缺陷。
+
+共同修复方向（保持原文可见文字、控件 `type`/`name` 和表单提交行为不变）：给两个 `input` 加 `id`（如 `name`、`age`），把两行 `&lt;p&gt;` 换成 `&lt;label for=&#34;...&#34;&gt;`；或等价地用 `&lt;label&gt;` 包裹控件/加 `aria-labelledby`。建议修复 Agent 顺手补一个 Python 标准库回归测试（例如用 `html.parser` 解析该文件，断言每个 `input` 都能通过 `label@for`→`id`、包裹式 `label` 或 `aria-labelledby` 找到关联提示，且断言 `type`/`name` 与提交行为未变），运行后作为回归证据。
+
+## 场景与技术结论的区分
+
+- **技术结论**：上述两条是针对本静态文件、以 WCAG 1.3.1 为限的检查结果，与部署主体无关。
+- **法规场景**：只有当该表单实际部署于欧盟公共部门网站时，指令 2016/2102 第 4 条的可感知/可操作/可理解/健壮义务才可能被触发；义务主体、例外和成员国转置法规须结合实际部署确认，本轮未做全系统合规认证。
+- **未覆盖项**：表单缺少提交控件、`title`、文档语言细节等不在本轮 1.3.1 限定范围内，我未作合规声明，也未计入发现。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:02.701298+00:00</td>
+            <td class="mono">handoff · 宿主</td>
+            <td class="mono"></td>
+            <td>检查 Agent → 修复 Agent<span class="note"> — 交付已记录的问题和条款引用；修复 Agent 自行生成补丁与测试。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:02.702484+00:00</td>
+            <td class="mono">agent_stage · 修复员</td>
+            <td class="mono"></td>
+            <td>修复 Agent开始<span class="note"> — 接收发现，生成补丁、补充测试并实际执行。</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C15</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:05.782670+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 读取检查 Agent 的审计交接记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C16</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:05.783035+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C17</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:05.788797+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 同步读取审查证据</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C18</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:05.789123+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C19</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:07.865810+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 读取审计交接记录（带分页参数）</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C20</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:07.868342+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C21</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:07.874449+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 读取审查记录（带分页参数）</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C22</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:07.876563+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C23</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.123056+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 查看工作区文件结构</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C24</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.123644+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C25</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.126235+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 阅读标准原文与技术条款</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C26</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.126741+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C27</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.129425+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 逐行阅读表单源码</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C28</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T15:59:13.129784+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C29</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:20.738536+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 将两处普通段落提示改为 label for，并给 input 增加 id，其余内容不变</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C30</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:20.740424+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C31</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:20.743772+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/test_bad_form.py<span class="note"> — 新增标准库回归测试，覆盖标签关联、原样保留与提交行为</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C32</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:20.744703+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/test_bad_form.py<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C33</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:32.721443+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">replace_text</td>
+            <td>修改代码 · accessibility/html/test_bad_form.py<span class="note"> — 删除死代码断言，改为精确集合比较</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C34</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:32.726287+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">replace_text</td>
+            <td>修改代码 · accessibility/html/test_bad_form.py<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C35</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:32.737163+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">replace_text</td>
+            <td>修改代码 · accessibility/html/test_bad_form.py<span class="note"> — 避免在类方法上下文调用断言方法引发弃用警告</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C36</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:32.738843+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">replace_text</td>
+            <td>修改代码 · accessibility/html/test_bad_form.py<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C37</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:35.815361+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 运行新增的 WCAG 1.3.1 回归测试</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C38</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:35.944445+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 退出码 0</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C39</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:45.616003+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 临时恢复原始版本，负向验证回归测试的检出能力</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C40</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:45.647672+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C41</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:48.190982+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 在原始文件上运行测试，预期可访问性测试失败</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C42</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:48.299378+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 退出码 1</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C43</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:54.132347+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 恢复修复版本并做最终确认</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C44</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:54.136840+00:00</td>
+            <td class="mono">repair · 修复员</td>
+            <td class="mono">write_file</td>
+            <td>编写代码或测试 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C45</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:56.748787+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 在修复版本上复跑全部回归测试</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C46</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:56.894980+00:00</td>
+            <td class="mono">verification · 修复员</td>
+            <td class="mono">run_command</td>
+            <td>运行实际测试 / 命令<span class="note"> — 退出码 0</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C47</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:59.143608+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 最终核对修复后的表单源码</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C48</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:00:59.146785+00:00</td>
+            <td class="mono">explore · 修复员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.091430+00:00</td>
+            <td class="mono">agent_stage · 修复员</td>
+            <td class="mono"></td>
+            <td>修复 Agent完成<span class="note"> — ## 修复完成总结
+
+### 技术结论（本轮唯一条款 WCAG 2.1 SC 1.3.1）
+
+我亲自阅读 `standard.json` 与源码后，确认审计移交的两条 high 发现属实并已修复：
+
+**CG-001 / CG-002**（`accessibility/html/bad-form.html`）：
+- 第 12 行 `&lt;p&gt;Enter your name:&lt;/p&gt;` → `&lt;label for=&#34;name&#34;&gt;Enter your name:&lt;/label&gt;`，第 13 行 input 增加 `id=&#34;name&#34;`
+- 第 16 行 `&lt;p&gt;Enter your age:&lt;/p&gt;` → `&lt;label for=&#34;age&#34;&gt;Enter your age:&lt;/label&gt;`，第 17 行 input 增加 `id=&#34;age&#34;`
+- 其余 21 行结构、`lang`、`&lt;title&gt;`、`&lt;h1&gt;`、`&lt;div&gt;` 嵌套完全未动
+
+**原样保留核查（实际观察）**：提示文字原文逐字未变；两个控件的 `type=&#34;text&#34;` 与 `name=&#34;name|age&#34;` 未变；`form` 仍无 `action`/`method`、无脚本、无提交控件，静态页面提交行为不受影响。
+
+### 新增回归测试与运行证据
+
+新增 `accessibility/html/test_bad_form.py`（仅 Python 标准库 `html.parser` + `unittest`），6 个测试：程序化名称关联（认可 `label[for]`→`id`、包裹式 label、`aria-labelledby`/`aria-label`/`title`）、可见提示文字锁定、控件 type/name 签名、id 唯一与 for 解析、静态结构与提交行为保留。
+
+实际运行结果（非声称）：
+1. **修复版**：`Ran 6 tests ... OK`，returncode 0
+2. **负向验证**：临时写回原始版本后，`test_every_input_has_programmatic_name` 与 `test_visible_instruction_text_preserved` 如预期失败（`input name=&#39;name&#39; 缺少程序化关联`），其余保留类测试通过——证明测试有真实检出能力，不是恒真断言；随后已恢复修复版并复跑 6/6 通过
+
+### 法规部署场景与技术检查的区分
+
+- **技术结论**：上述缺陷判定与修复仅针对本静态文件、以 WCAG 1.3.1 有限范围为据，与部署主体无关。
+- **法规场景**：指令 (EU) 2016/2102 第 4 条仅是&#34;欧盟公共部门网站&#34;的模拟部署依据；实际义务主体、例外与成员国转置法规须结合真实部署另行确认。
+- **未覆盖项**：上游文件本无提交控件、`&lt;title&gt;` 之外的细节问题不在本轮范围，未作合规声明；浏览器渲染与其他无障碍要求未验证。
+
+### 限制声明
+
+本轮检查限于所选文件与单一条款，非全系统合规认证。我已完成修复与自测，但不能批准自己的补丁——待独立审查与宿主验收。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.098692+00:00</td>
+            <td class="mono">acceptance · 宿主</td>
+            <td class="mono"></td>
+            <td>宿主执行独立验收及完整回归<span class="note"> — 对当前源码快照运行宿主持有用例与原有、新增测试</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.238378+00:00</td>
+            <td class="mono">acceptance · 宿主</td>
+            <td class="mono"></td>
+            <td>独立验收已返回<span class="note"> — 6 / 6 项通过</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.240494+00:00</td>
+            <td class="mono">verification · 宿主</td>
+            <td class="mono"></td>
+            <td>最终完整回归已返回<span class="note"> — passed</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.241861+00:00</td>
+            <td class="mono">handoff · 宿主</td>
+            <td class="mono"></td>
+            <td>宿主程序 → 审查 Agent<span class="note"> — 源码修改已停止，交付原始源码、实际 diff、自测和宿主独立验证结果。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:19.243889+00:00</td>
+            <td class="mono">agent_stage · 审查员</td>
+            <td class="mono"></td>
+            <td>审查 Agent开始<span class="note"> — 独立阅读原始与当前源码、diff 和验收证据，可打回修复。</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C49</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.929563+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 先阅读交接证据中的审计记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C50</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.930071+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C51</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.933927+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读变更记录以了解修改内容</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C52</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.934170+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C53</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.937293+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读验证记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C54</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.937718+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C55</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.941460+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读命令与回归记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C56</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.941650+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C57</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.944472+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件<span class="note"> — 列出工作区文件结构</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C58</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:23.944705+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件<span class="note"> — ValueError: Expected a literal relative workspace path</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C59</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.600751+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读审计记录第一页</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C60</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.603842+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C61</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.607365+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读变更记录第一页</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C62</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.608818+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C63</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.611690+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读验证记录第一页</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C64</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.613806+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C65</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.617521+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 阅读命令记录第一页</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C66</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.821912+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C67</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.825210+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 列出工作区根目录文件</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C68</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:27.833850+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">list_files</td>
+            <td>浏览项目文件 · .<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C69</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.546497+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 查看是否已有审查记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C70</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.554465+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C71</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.557881+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 独立读取标准条款</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C72</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.558096+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — ValueError: offset &gt;= 1 and 1 &lt;= limit &lt;= 160 are required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C73</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.560966+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 读取修复后的当前实现</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C74</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.561126+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — ValueError: offset &gt;= 1 and 1 &lt;= limit &lt;= 160 are required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C75</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.564118+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_baseline</td>
+            <td>对照原始源码 · accessibility/html/bad-form.html<span class="note"> — 读取原始源码用于对照补丁</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C76</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.564275+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_baseline</td>
+            <td>对照原始源码 · accessibility/html/bad-form.html<span class="note"> — ValueError: offset &gt;= 1 and 1 &lt;= limit &lt;= 160 are required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C77</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.567963+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/test_bad_form.py<span class="note"> — 读取新增测试文件第一页</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C78</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:42.568378+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/test_bad_form.py<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C79</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.588192+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 读取标准全文</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C80</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.589324+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · standard.json<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C81</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.593817+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 读取修复后的 HTML 全文</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C82</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.594148+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C83</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.597157+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_baseline</td>
+            <td>对照原始源码 · accessibility/html/bad-form.html<span class="note"> — 读取原始 HTML 全文以对照补丁</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C84</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.597325+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_baseline</td>
+            <td>对照原始源码 · accessibility/html/bad-form.html<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C85</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.600297+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/test_bad_form.py<span class="note"> — 读取测试文件剩余行</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C86</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:01:47.600721+00:00</td>
+            <td class="mono">explore · 审查员</td>
+            <td class="mono">read_file</td>
+            <td>读取文件 · accessibility/html/test_bad_form.py<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C87</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:43.293638+00:00</td>
+            <td class="mono">review · 审查员</td>
+            <td class="mono">submit_review</td>
+            <td>提交独立审查<span class="note"> — 提交独立审查决定：基于源码、基线对照与宿主回归证据批准</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C88</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:43.301869+00:00</td>
+            <td class="mono">review · 审查员</td>
+            <td class="mono">submit_review</td>
+            <td>提交独立审查<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:53.486076+00:00</td>
+            <td class="mono">agent_stage · 审查员</td>
+            <td class="mono"></td>
+            <td>审查 Agent完成<span class="note"> — ## 审查结论：approve（第 1 轮，无需打回）
+
+### 技术检查结论（基于条款 WCAG 2.1 SC 1.3.1，本轮限定静态表单可见提示与控件的程序化关联）
+
+- **发现属实**：通过 `read_baseline` 对照原始版本确认，第 12–13 行与 16–17 行的提示是普通 `&lt;p&gt;`，对应 `input` 无 `id`、无 `label/for`、无 aria 属性，从属关系仅靠视觉位置，无法程序化确定，CG-001、CG-002 判定正确。
+- **修复有效且无副作用**：当前 `accessibility/html/bad-form.html` 第 12–17 行改为 `&lt;label for=&#34;name|age&#34;&gt;` 并补齐匹配的 `id`。逐项核对保留要求：
+  - 可见提示文字原文未变（&#34;Enter your name:&#34;、&#34;Enter your age:&#34;）；
+  - 控件 `type=&#34;text&#34;`、`name=&#34;name&#34;/&#34;age&#34;` 未变；
+  - `form` 仍无 `action`/`method`，未新增脚本或提交控件，原有隐式提交行为不变。
+- **新增测试有价值**：`test_bad_form.py`（185 行全文已读）仅依赖标准库 `html.parser`/`unittest`，断言程序化关联的四种认可方式、提示文字集合恰好保持原文、type/name 签名、id 唯一性及提交行为保留。命令记录中一次 `returncode=1` 的运行是对原始未修复版本的敏感性验证（失败信息与测试断言一致），不是回归缺陷。
+- **回归证据达标**：宿主独立验收由修复前的 4/6（label:name、label:age 失败）提升为 6/6 通过；最终完整回归由宿主执行，returncode 0，6 个测试全部通过，`stale=False`，`original_tests_unchanged=True`。
+
+### 法规部署场景（不构成技术判定）
+
+- standard.json 的 `legal_context` 是指令 (EU) 2016/2102 第 4 条，仅作为&#34;该表单部署于欧盟公共部门网站&#34;的模拟场景。可感知/可操作/可理解/健壮的义务主体、例外与成员国转置法规须结合实际部署另行确认。
+- 本轮通过仅表示：就限定条款 1.3.1 而言，该静态表单的可见提示与控件已建立程序化关联，且原有控件类型、name、提示文字和提交行为得以保留。**不等于** WCAG 全部条款合规，也不等于任何司法辖区的法律合规；范围外问题（如缺提交按钮）未计入发现，符合零边界声明。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:53.491021+00:00</td>
+            <td class="mono">handoff · 宿主</td>
+            <td class="mono"></td>
+            <td>审查 Agent → 报告 Agent<span class="note"> — 交付最终审查决定与真实验证证据，保留未解决问题和失败。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:53.493025+00:00</td>
+            <td class="mono">agent_stage · 报告员</td>
+            <td class="mono"></td>
+            <td>报告 Agent开始<span class="note"> — 整理已记录的事实与审查意见，生成人可读的证据说明。</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C89</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.012683+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取审计结论，了解审查发现情况</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C90</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.013124+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C91</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.020675+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取验证结果，确认测试与合规状态</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C92</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.020972+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C93</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.025636+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取审查打回与评审意见</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C94</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:02:57.025816+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — ValueError: offset &gt;= 0 and 1 &lt;= limit &lt;= 16 required</span></td>
+            <td><span class="tchip t-bad">失败</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C95</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.301419+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取审计结论，了解审查发现情况</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C96</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.304166+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C97</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.307520+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取验证结果，确认测试与合规状态</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C98</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.309199+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C99</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.312188+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取审查打回与评审意见</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C100</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:01.313771+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C101</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:05.003283+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 核对修复补丁与变更记录</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C102</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:05.007450+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C103</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:05.014743+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 获取实际命令 ID 用于报告引用</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C104</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:05.016986+00:00</td>
+            <td class="mono">explore · 报告员</td>
+            <td class="mono">read_evidence</td>
+            <td>读取交接证据<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C105</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:58.435701+00:00</td>
+            <td class="mono">report · 报告员</td>
+            <td class="mono">submit_report</td>
+            <td>整理报告说明<span class="note"> — 汇总审计、修改、验证与审查证据，提交最终报告</span></td>
+            <td><span class="tchip t-off">执行中</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">C106</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:03:58.439344+00:00</td>
+            <td class="mono">report · 报告员</td>
+            <td class="mono">submit_report</td>
+            <td>整理报告说明<span class="note"> — 已取得真实工具结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:04:04.952653+00:00</td>
+            <td class="mono">agent_stage · 报告员</td>
+            <td class="mono"></td>
+            <td>报告 Agent完成<span class="note"> — 报告已提交成功。最终说明如下：
+
+## 报告要点
+
+**技术检查结论（WCAG 2.1 SC 1.3.1）**
+- 两条已验证发现：CG-001（第 12–13 行，&#34;Enter your name:&#34; 提示未与 `input name=&#34;name&#34;` 程序化关联）与 CG-002（第 16–17 行，&#34;Enter your age:&#34; 同样问题）。均为 high，原因是提示为普通 `&lt;p&gt;` 且控件无 id、无任何 label/aria 关联。
+- 修复：`&lt;p&gt;` 改为 `&lt;label for=&#34;name|age&#34;&gt;` 并给 input 补 `id=&#34;name|age&#34;`；可见提示文字、控件 `type`/`name`、表单提交行为逐字保留。
+- 验证：宿主独立检查由修复前 4/6（label:name、label:age 失败）提升至修复后 6/6；新增 `test_bad_form.py`（6 个标准库测试）全部通过，宿主最终回归 returncode 0；一次 returncode=1 的运行是对原始未修复版本的敏感性验证，已在报告中如实保留。审查结论 approve。
+
+**法规场景与技术结论的区分**
+- 指令 (EU) 2016/2102 第 4 条仅作为&#34;欧盟公共部门网站部署&#34;的模拟场景，不参与技术判定；义务主体、例外与成员国转置法规须结合实际部署确认。本轮仅为单文件、单条款的有限技术检查，不构成法律合规声明或全系统认证。</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          
+          <tr>
+            <td class="mono">·</td>
+            <td class="mono" style="white-space:nowrap">2026-11-27T16:04:04.969817+00:00</td>
+            <td class="mono">report · 宿主</td>
+            <td class="mono"></td>
+            <td>已保存协作证据报告<span class="note"> — 包含各 Agent 的权限、交接、独立审查和实际验证结果</span></td>
+            <td><span class="tchip t-ink">完成</span></td>
+          </tr>
+          
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    
+    
+    <section class="sec appendix" id="sec-commands">
+      <h2>附：命令记录</h2>
+      <p class="note">智能体在隔离沙箱内执行的命令及真实返回（工作区本机路径前缀已按展示规则脱敏）。</p>
+      
+      <details class="cmd-rec">
+        <summary>
+          <span class="cmd-id">cmd-fe4f9af0cb5242929af82d8d3c1eadef</span>
+          <span class="cmd-args">-m unittest discover -s accessibility/html -p test_*.py -v</span> <span class="tchip t-ink">返回码 0</span> <span class="tchip t-off">0.1s</span></summary>
+        
+        <pre class="log log-err">test_control_type_and_name_preserved (test_bad_form.BadFormAccessibilityTest.test_control_type_and_name_preserved) ... ok
+test_every_input_has_programmatic_name (test_bad_form.BadFormAccessibilityTest.test_every_input_has_programmatic_name) ... ok
+test_file_present_and_parseable (test_bad_form.BadFormAccessibilityTest.test_file_present_and_parseable) ... ok
+test_labels_reference_unique_existing_ids (test_bad_form.BadFormAccessibilityTest.test_labels_reference_unique_existing_ids) ... ok
+test_static_page_and_submit_behavior_preserved (test_bad_form.BadFormAccessibilityTest.test_static_page_and_submit_behavior_preserved) ... ok
+test_visible_instruction_text_preserved (test_bad_form.BadFormAccessibilityTest.test_visible_instruction_text_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+</pre>
+        
+      </details>
+      
+      <details class="cmd-rec">
+        <summary>
+          <span class="cmd-id">cmd-67c50ef55e664fd58bf64c12714b93f2</span>
+          <span class="cmd-args">-m unittest discover -s accessibility/html -p test_*.py -v</span> <span class="tchip t-bad">返回码 1</span> <span class="tchip t-off">0.1s</span></summary>
+        
+        <pre class="log log-err">test_control_type_and_name_preserved (test_bad_form.BadFormAccessibilityTest.test_control_type_and_name_preserved) ... ok
+test_every_input_has_programmatic_name (test_bad_form.BadFormAccessibilityTest.test_every_input_has_programmatic_name) ... FAIL
+test_file_present_and_parseable (test_bad_form.BadFormAccessibilityTest.test_file_present_and_parseable) ... ok
+test_labels_reference_unique_existing_ids (test_bad_form.BadFormAccessibilityTest.test_labels_reference_unique_existing_ids) ... ok
+test_static_page_and_submit_behavior_preserved (test_bad_form.BadFormAccessibilityTest.test_static_page_and_submit_behavior_preserved) ... ok
+test_visible_instruction_text_preserved (test_bad_form.BadFormAccessibilityTest.test_visible_instruction_text_preserved) ... FAIL
+
+======================================================================
+FAIL: test_every_input_has_programmatic_name (test_bad_form.BadFormAccessibilityTest.test_every_input_has_programmatic_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File &#34;&lt;workspace&gt;/accessibility/html/test_bad_form.py&#34;, line 132, in test_every_input_has_programmatic_name
+    self.assertIn(
+AssertionError: &lt;test_bad_form._Node object at 0x105a89eb0&gt; not found in set() : input name=&#39;name&#39; 缺少程序化关联的可见提示
+
+======================================================================
+FAIL: test_visible_instruction_text_preserved (test_bad_form.BadFormAccessibilityTest.test_visible_instruction_text_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File &#34;&lt;workspace&gt;/accessibility/html/test_bad_form.py&#34;, line 140, in test_visible_instruction_text_preserved
+    self.assertEqual(
+AssertionError: Items in the first set but not the second:
+&#39;Enter your age:&#39;
+&#39;Enter your name:&#39; : 可见提示文字集合应恰好保持原文，不得增删或改写
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+FAILED (failures=2)
+</pre>
+        
+      </details>
+      
+      <details class="cmd-rec">
+        <summary>
+          <span class="cmd-id">cmd-8a2f480c7a7c49d1b41b8f544646ca23</span>
+          <span class="cmd-args">-m unittest discover -s accessibility/html -p test_*.py -v</span> <span class="tchip t-ink">返回码 0</span> <span class="tchip t-off">0.1s</span></summary>
+        
+        <pre class="log log-err">test_control_type_and_name_preserved (test_bad_form.BadFormAccessibilityTest.test_control_type_and_name_preserved) ... ok
+test_every_input_has_programmatic_name (test_bad_form.BadFormAccessibilityTest.test_every_input_has_programmatic_name) ... ok
+test_file_present_and_parseable (test_bad_form.BadFormAccessibilityTest.test_file_present_and_parseable) ... ok
+test_labels_reference_unique_existing_ids (test_bad_form.BadFormAccessibilityTest.test_labels_reference_unique_existing_ids) ... ok
+test_static_page_and_submit_behavior_preserved (test_bad_form.BadFormAccessibilityTest.test_static_page_and_submit_behavior_preserved) ... ok
+test_visible_instruction_text_preserved (test_bad_form.BadFormAccessibilityTest.test_visible_instruction_text_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+</pre>
+        
+      </details>
+      
+    </section>
+    
+
+    <footer class="doc-foot">
+      <p>由 ClauseGuard 生成 · 数据结构版本 2.0 · 2026-11-27T16:04:04.958769+00:00。
+      随附工件：report.json / changes.patch。</p>
+    </footer>
+  </article>
+</div>
+</body>
+</html>
